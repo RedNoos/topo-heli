@@ -2,7 +2,7 @@
 
 Browser topography game: fly a helicopter to named places on a map. Vite 6 + TypeScript + Canvas 2D,
 no framework. Maps: Serbia (Kosovo as part of Serbia; whole country + 6 region maps), the Netherlands
-(whole country + landsdeel maps (Noord-Nederland so far) + 12 province maps), Germany (whole country + 13 region maps: the Länder, city states
+(whole country + 4 landsdeel maps (Noord, Oost, West, Zuid) + 12 province maps), Germany (whole country + 13 region maps: the Länder, city states
 inside the Land around them), Finland (whole country only; Lambert projection), New Zealand (whole country only; the
 Chatham Islands as an inset), Poland (whole country only) and Europe. UI in English, Dutch, German, Polish, Serbian Latin and
 Serbian Cyrillic.

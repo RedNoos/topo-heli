@@ -984,9 +984,10 @@ async function buildDerived(id, fromId) {
   const near = (rings) =>
     rings.some((r) => r.some(([x, y]) => homePts.some(([hx, hy]) => Math.abs(hx - x) < 0.02 && Math.abs(hy - y) < 0.014)));
   // Some waters touch a province only at its edge (Noord-Brabant and the Oosterschelde).
-  // A landsdeel skips what its provinces skip.
+  // A landsdeel skips only what all its provinces skip (Zeeland keeps the Oosterschelde).
   const ownIds = NL_REGIONS.find((r) => r.id === id)?.provinces ?? [id];
-  const skip = PROVINCES.filter((p) => ownIds.includes(p.id)).flatMap((p) => p.skipPhysical ?? []);
+  const skips = PROVINCES.filter((p) => ownIds.includes(p.id)).map((p) => p.skipPhysical ?? []);
+  const skip = skips[0].filter((name) => skips.every((list) => list.includes(name)));
   // Areas mostly inside the province (not the provinces themselves); points inside it.
   const inHome = (pt) => home.some((poly) => insideRing(pt, poly[0]));
   // Lakes inside the land (Serbia) or next to it (Dutch waters lie outside the CBS land).

@@ -29,6 +29,18 @@ export const NL_REGIONS = [
     id: 'nl-noord', name: 'Noord-Nederland', nameKey: 'regionNlNorth',
     provinces: ['nl-groningen', 'nl-friesland', 'nl-drenthe'], islands: [[4.8, 53.08]],
   },
+  {
+    id: 'nl-oost', name: 'Oost-Nederland', nameKey: 'regionNlEast',
+    provinces: ['nl-overijssel', 'nl-flevoland', 'nl-gelderland'],
+  },
+  {
+    id: 'nl-west', name: 'West-Nederland', nameKey: 'regionNlWest',
+    provinces: ['nl-noord-holland', 'nl-zuid-holland', 'nl-utrecht'], capitals: ['Amsterdam'],
+  },
+  {
+    id: 'nl-zuid', name: 'Zuid-Nederland', nameKey: 'regionNlSouth',
+    provinces: ['nl-zeeland', 'nl-noord-brabant', 'nl-limburg'],
+  },
 ];
 
 // Serbian regions, used like the provinces: one map per region. `districts` are the okruzi as

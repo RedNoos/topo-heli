@@ -192,15 +192,14 @@ for (const p of provinces) {
   console.log(`  ${p.name.padEnd(14)} ${String(cities.length).padStart(3)} places (capital ${p.capital}), view ${viewKm} km`);
 }
 
-// Per landsdeel: the places of its provinces (not the small villages of province maps only);
-// every provincial capital in level 1; listed = basislijst + the provinces' lists. A name in two
+// Per landsdeel: the places of its province maps; every provincial capital in level 1; listed = basislijst + the provinces' lists. A name in two
 // of its provinces gets the province, e.g. "Hengelo (O)".
 const regionEntries = [];
 for (const r of NL_REGIONS) {
   const own = r.provinces.map((id) => provinces.find((p) => p.id === id));
   const seen = new Set();
   const list = [];
-  for (const c of all.filter((x) => own.includes(x.province) && !x.provinceOnly).sort((a, b) => b.pop - a.pop)) {
+  for (const c of all.filter((x) => own.includes(x.province)).sort((a, b) => b.pop - a.pop)) {
     const key = `${c.province.id}:${c.name}`;
     if (seen.has(key)) continue;
     seen.add(key);

@@ -7,6 +7,27 @@
     "areas": true
   },
   {
+    "id": "nl-oost",
+    "name": "Oost-Nederland",
+    "nameKey": "regionNlEast",
+    "viewKm": 77,
+    "areas": true
+  },
+  {
+    "id": "nl-west",
+    "name": "West-Nederland",
+    "nameKey": "regionNlWest",
+    "viewKm": 90,
+    "areas": true
+  },
+  {
+    "id": "nl-zuid",
+    "name": "Zuid-Nederland",
+    "nameKey": "regionNlSouth",
+    "viewKm": 100,
+    "areas": true
+  },
+  {
     "id": "nl-groningen",
     "name": "Groningen",
     "viewKm": 50,
