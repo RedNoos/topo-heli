@@ -1,51 +1,64 @@
-/** Loudness of a recorded clip next to the synthesized sounds. */
-const CLIP_GAIN = 0.4;
-/** Fade-out at the end of a clip (s): it is cut from a longer recording. */
+/** Fade-out at the end of a clip (s): clips are cut from longer recordings. */
 const CLIP_FADE = 0.15;
 
-/** Tiny synthesized sound effects; the only recording is the Christmas "ho ho ho" (see useFoundClip). */
+/** A recording played instead of a synthesized sound. */
+export interface Clip {
+  url: string;
+  /** Loudness next to the synthesized sounds. */
+  gain: number;
+}
+type ClipSlot = 'found' | 'levelUp';
+
+/** Tiny synthesized sound effects; recordings only for the Christmas easter egg (see useClips). */
 export class Sfx {
   private ctx: AudioContext | null = null;
-  /** Recording played instead of the "found" chime; fetched once the sound is unlocked. */
-  private foundClip: { url: string; buffer?: AudioBuffer; loading?: boolean } | null = null;
+  /** Recordings replacing sounds; fetched once the sound is unlocked. */
+  private clips: Partial<Record<ClipSlot, Clip & { buffer?: AudioBuffer; loading?: boolean }>> = {};
   muted = false;
 
   /** Must be called from a user gesture (browser autoplay rules); also after backgrounding ('interrupted' on iOS). */
   unlock() {
     this.ctx ??= new AudioContext();
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
-    this.loadClip();
+    this.loadClips();
   }
 
-  /** Plays the recording at url instead of the "found" chime (until it has loaded, the chime). */
-  useFoundClip(url: string) {
-    this.foundClip = { url };
-    this.loadClip();
+  /** Plays these recordings instead of the synthesized sounds (until they have loaded, the usual ones). */
+  useClips(clips: Partial<Record<ClipSlot, Clip>>) {
+    for (const [slot, clip] of Object.entries(clips)) this.clips[slot as ClipSlot] = { ...clip };
+    this.loadClips();
   }
 
-  private loadClip() {
-    const clip = this.foundClip;
+  private loadClips() {
     const ctx = this.ctx;
-    if (!clip || !ctx || clip.buffer || clip.loading) return;
-    clip.loading = true;
-    fetch(clip.url)
-      .then((r) => r.arrayBuffer())
-      .then((data) => ctx.decodeAudioData(data))
-      .then((buffer) => (clip.buffer = buffer))
-      .catch(() => (clip.loading = false)); // try again on the next unlock
+    if (!ctx) return;
+    for (const clip of Object.values(this.clips)) {
+      if (clip.buffer || clip.loading) continue;
+      clip.loading = true;
+      fetch(clip.url)
+        .then((r) => r.arrayBuffer())
+        .then((data) => ctx.decodeAudioData(data))
+        .then((buffer) => (clip.buffer = buffer))
+        .catch(() => (clip.loading = false)); // try again on the next unlock
+    }
   }
 
-  private play(buffer: AudioBuffer) {
-    if (!this.ctx || this.muted) return;
+  /** Plays the clip in this slot if it has loaded; false if not (play the usual sound then). */
+  private playClip(slot: ClipSlot): boolean {
+    const clip = this.clips[slot];
+    if (!clip?.buffer) return false;
+    if (!this.ctx || this.muted) return true;
+    const { buffer, gain } = clip;
     const t = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     const g = this.ctx.createGain();
     src.buffer = buffer;
-    g.gain.setValueAtTime(CLIP_GAIN, t);
-    g.gain.setValueAtTime(CLIP_GAIN, t + buffer.duration - CLIP_FADE);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.setValueAtTime(gain, t + Math.max(0, buffer.duration - CLIP_FADE));
     g.gain.linearRampToValueAtTime(0, t + buffer.duration);
     src.connect(g).connect(this.ctx.destination);
     src.start(t);
+    return true;
   }
 
   private tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', gain = 0.15) {
@@ -64,12 +77,13 @@ export class Sfx {
   }
 
   found() {
-    if (this.foundClip?.buffer) return this.play(this.foundClip.buffer);
+    if (this.playClip('found')) return;
     this.tone(660, 0, 0.12, 'triangle');
     this.tone(990, 0.09, 0.22, 'triangle');
   }
 
   levelUp() {
+    if (this.playClip('levelUp')) return;
     [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.09, 0.25, 'triangle'));
   }
 

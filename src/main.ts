@@ -1,6 +1,7 @@
 import './style.css';
 import { Sfx } from './audio';
 import hoHoHoUrl from './assets/ho-ho-ho.mp3';
+import sleighBellsUrl from './assets/sleigh-bells.mp3';
 import { isSleighTime } from './sleigh';
 import { CONFIG } from './config';
 import { STORAGE_PREFIX } from './env';
@@ -45,8 +46,12 @@ const ui = {
 
 const input = new Input(canvas);
 const sfx = new Sfx();
-// Christmas: Santa laughs at each find (CC0 recording by canucklovingbrit, freesound.org/s/110641).
-if (isSleighTime()) sfx.useFoundClip(hoHoHoUrl);
+// Christmas: sleigh bells at each find, Santa laughs at a new level. CC0 recordings from Freesound:
+// "Sleigh bells hit" by Selector (freesound.org/s/369506), "santa - ho ho ho #1" by canucklovingbrit
+// (freesound.org/s/110641, cut to the last three hos).
+if (isSleighTime()) {
+  sfx.useClips({ found: { url: sleighBellsUrl, gain: 0.3 }, levelUp: { url: hoHoHoUrl, gain: 0.4 } });
+}
 
 type State = 'menu' | 'playing' | 'paused' | 'over';
 let state: State = 'menu';

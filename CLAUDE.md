@@ -39,7 +39,8 @@ prefix `topo-heli-test:`, no statistics, noindex and a TEST label. Locally: `npm
 - `src/renderer.ts`: canvas drawing (map layers as Path2D in km coordinates, targets, minimap).
 - `src/config.ts`: all gameplay tuning (times, radii, river follow length, area depth, ...).
 - `src/sleigh.ts`: Christmas easter egg (20–26 December; `?sleigh` / `?sleigh=0` forces it): Santa's
-  sleigh instead of the helicopter, and Santa's "ho ho ho" (`src/assets/ho-ho-ho.mp3`, CC0) at each find.
+  sleigh instead of the helicopter; sleigh bells at each find and Santa's "ho ho ho" at a new level
+  (`src/assets/*.mp3`, CC0 recordings from Freesound).
 - `src/i18n.ts`: UI texts. `en` defines the keys; `nl`, `de`, `pl` and `srLatn` must have all of them.
   Serbian is written once in Latin and transliterated to Cyrillic (tags, `{params}` and `&entities;`
   are skipped, so pass untranslatable names such as *basislijst topografie* as a `{param}`).
