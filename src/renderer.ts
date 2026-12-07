@@ -4,6 +4,7 @@ import type { Found, Game } from './game';
 import { placeName } from './i18n';
 import type { GeoData, PhysicalData } from './maps/types';
 import type { Projection } from './projection';
+import { isSleighTime, Sleigh } from './sleigh';
 import { insideRing, nearestSample, type Pt, type Target } from './targets';
 
 const COLORS = {
@@ -230,6 +231,8 @@ export class Renderer {
   private shadowCtx: CanvasRenderingContext2D | null = null;
   /** Helicopter body fill, made once for this canvas. */
   private bodyFill: CanvasGradient | null = null;
+  /** Santa's sleigh instead of the helicopter around Christmas (see sleigh.ts). */
+  private sleigh = isSleighTime() ? new Sleigh() : null;
   /** Minimap width in css px; read once after a resize (reading it every frame forces a layout). */
   private minimapW = 0;
   private w = 0;
@@ -440,7 +443,7 @@ export class Renderer {
     if (!game.over && game.target && game.targetVisible) this.drawTarget(game.target);
     this.drawEffects(dt);
     if (game.flyTo && !game.over) this.drawFlyTo(game.flyTo);
-    this.drawHeli();
+    this.drawHeli(dt);
     if (joystick) this.drawJoystick(joystick);
     this.drawMinimap();
   }
@@ -805,18 +808,31 @@ export class Renderer {
     }
   }
 
-  private drawHeli() {
+  private drawHeli(dt: number) {
     const ctx = this.ctx;
     const h = this.game.heli;
     const p = this.toScreen(h.x, h.y);
     const size = Math.max(0.75, Math.min(1.1, Math.min(this.w, this.h) / 800));
     const speed = Math.hypot(h.vx, h.vy);
     const bob = Math.sin(this.time * 3) * 1.5;
+    // Slight forward pitch when flying fast (body looks shorter).
+    const pitch = 1 - Math.min(speed / this.game.maxSpeed, 1) * 0.08;
+
+    const sleigh = this.sleigh;
+    if (sleigh) {
+      const moving = speed > this.game.maxSpeed * 0.1 && !this.game.over;
+      sleigh.update(dt, h.x, h.y, h.heading, moving, this.scale, size);
+      sleigh.drawSparkles(ctx, (x, y) => this.toScreen(x, y));
+      sleigh.drawShadow(ctx, this.dpr, p.x + 14 * size, p.y + 18 * size, h.heading, size * 0.95, this.time);
+      ctx.save();
+      ctx.translate(0, bob);
+      sleigh.draw(ctx, p.x, p.y, h.heading, size, pitch, this.time);
+      ctx.restore();
+      return;
+    }
 
     // Shadow on the ground.
     this.drawHeliShadow(p.x + 14 * size, p.y + 18 * size, h.heading, size * 0.95);
-    // Slight forward pitch when flying fast (body looks shorter).
-    const pitch = 1 - Math.min(speed / this.game.maxSpeed, 1) * 0.08;
     ctx.save();
     ctx.translate(0, bob);
     this.heliShape(p.x, p.y, h.heading, size, pitch);
