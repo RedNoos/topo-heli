@@ -1,5 +1,7 @@
 import './style.css';
 import { Sfx } from './audio';
+import hoHoHoUrl from './assets/ho-ho-ho.mp3';
+import { isSleighTime } from './sleigh';
 import { CONFIG } from './config';
 import { STORAGE_PREFIX } from './env';
 import { Game } from './game';
@@ -43,6 +45,8 @@ const ui = {
 
 const input = new Input(canvas);
 const sfx = new Sfx();
+// Christmas: Santa laughs at each find (CC0 recording by canucklovingbrit, freesound.org/s/110641).
+if (isSleighTime()) sfx.useFoundClip(hoHoHoUrl);
 
 type State = 'menu' | 'playing' | 'paused' | 'over';
 let state: State = 'menu';
