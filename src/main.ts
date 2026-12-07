@@ -239,12 +239,24 @@ function renderMapSelect() {
   const select = $<HTMLSelectElement>('region');
   select.innerHTML = '';
   select.disabled = subs.length === 0;
+  // Sub-maps with a `group` come under its heading (landsdelen, provinces).
+  const groups = new Map<string, HTMLOptGroupElement>();
   for (const m of [top, ...subs]) {
     const o = document.createElement('option');
     o.value = m.id;
     o.textContent = m !== top ? mapName(m) : subs.length && top.allKey ? t(top.allKey) : mapName(m);
     o.selected = m === mapDef;
-    select.append(o);
+    let parent: HTMLElement = select;
+    if (m.group) {
+      if (!groups.has(m.group)) {
+        const g = document.createElement('optgroup');
+        g.label = t(m.group);
+        groups.set(m.group, g);
+        select.append(g);
+      }
+      parent = groups.get(m.group)!;
+    }
+    parent.append(o);
   }
   // Time bonus per level differs per map (e.g. Flevoland: +0:30).
   $('howto-levels').innerHTML = t('howtoLevels', { bonus: clock(mapDef.time?.levelBonus ?? CONFIG.levelTimeBonus) });

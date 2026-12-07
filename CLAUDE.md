@@ -2,7 +2,7 @@
 
 Browser topography game: fly a helicopter to named places on a map. Vite 6 + TypeScript + Canvas 2D,
 no framework. Maps: Serbia (Kosovo as part of Serbia; whole country + 6 region maps), the Netherlands
-(whole country + 12 province maps), Germany (whole country + 13 region maps: the Länder, city states
+(whole country + landsdeel maps (Noord-Nederland so far) + 12 province maps), Germany (whole country + 13 region maps: the Länder, city states
 inside the Land around them), Finland (whole country only; Lambert projection), New Zealand (whole country only; the
 Chatham Islands as an inset), Poland (whole country only) and Europe. UI in English, Dutch, German, Polish, Serbian Latin and
 Serbian Cyrillic.
@@ -76,6 +76,8 @@ rebuilds only the Serbian / German region files).
     in build-physical: 100), OSM name fixes, and English/Dutch/Serbian (Latin) names; other Serbian
     names come from OSM `name:sr` or are transcribed (`germanToSerbian`).
 - `scripts/provinces.mjs`: province settings (CBS name, capital, `minPop`, `time`, `skipPhysical`),
+  the Dutch landsdelen (`NL_REGIONS`: provinces, islands of other provinces such as Texel, extra
+  level-1 `capitals`; built like provinces, listed first in `nl-provinces.json`),
   the Serbian regions (`SERBIA_REGIONS`: districts, capital, name key) and the German ones
   (`GERMANY_REGIONS`: Länder, capital, name key). Serbian region places are split from
   `serbia/cities.json`; region physical data is cut from the country's.

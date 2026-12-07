@@ -8,7 +8,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { PROVINCES, SERBIA_REGIONS, GERMANY_REGIONS } from './provinces.mjs';
+import { PROVINCES, NL_REGIONS, SERBIA_REGIONS, GERMANY_REGIONS } from './provinces.mjs';
 import { toCyrillic, latinLeft, addFeatureNames, SERBIAN_FEATURE_NAMES } from './serbian.mjs';
 import { INSETS, shiftGeoJSON, shiftOsm } from './insets.mjs';
 import { overpass as overpassRaw } from './overpass.mjs';
@@ -984,7 +984,9 @@ async function buildDerived(id, fromId) {
   const near = (rings) =>
     rings.some((r) => r.some(([x, y]) => homePts.some(([hx, hy]) => Math.abs(hx - x) < 0.02 && Math.abs(hy - y) < 0.014)));
   // Some waters touch a province only at its edge (Noord-Brabant and the Oosterschelde).
-  const skip = PROVINCES.find((p) => p.id === id)?.skipPhysical ?? [];
+  // A landsdeel skips what its provinces skip.
+  const ownIds = NL_REGIONS.find((r) => r.id === id)?.provinces ?? [id];
+  const skip = PROVINCES.filter((p) => ownIds.includes(p.id)).flatMap((p) => p.skipPhysical ?? []);
   // Areas mostly inside the province (not the provinces themselves); points inside it.
   const inHome = (pt) => home.some((poly) => insideRing(pt, poly[0]));
   // Lakes inside the land (Serbia) or next to it (Dutch waters lie outside the CBS land).
@@ -1071,10 +1073,10 @@ if (only && !PHYSICAL[only] && !groups.includes(only)) {
 for (const [id, cfg] of Object.entries(PHYSICAL)) {
   if (!only || only === id) await build(id, cfg);
 }
-// Provinces are derived from the Netherlands: `npm run build:physical -- provinces` (or no argument).
+// Provinces and landsdelen are derived from the Netherlands: `npm run build:physical -- provinces` (or no argument).
 if (!only || only === 'netherlands' || only === 'provinces') {
   console.log('Deriving province rivers from netherlands');
-  for (const p of PROVINCES) await buildDerived(p.id, 'netherlands');
+  for (const p of [...NL_REGIONS, ...PROVINCES]) await buildDerived(p.id, 'netherlands');
 }
 // Serbian regions are derived from Serbia: `npm run build:physical -- regions` (or no argument).
 if (!only || only === 'serbia' || only === 'regions') {

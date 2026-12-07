@@ -21,7 +21,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
-import { PROVINCES, SERBIA_REGIONS, GERMANY_REGIONS } from './provinces.mjs';
+import { PROVINCES, NL_REGIONS, SERBIA_REGIONS, GERMANY_REGIONS } from './provinces.mjs';
 import { toCyrillic, latinLeft, osmSerbian, addFeatureNames, SERBIAN_FEATURE_NAMES, finnishToSerbian, isMaori, maoriToSerbian, polishToSerbian, germanToSerbian } from './serbian.mjs';
 import { INSETS, shiftOsm } from './insets.mjs';
 import { overpass } from './overpass.mjs';
@@ -191,6 +191,41 @@ for (const p of provinces) {
   manifest.push({ id: p.id, name: p.name, viewKm, ...(p.time ? { time: p.time } : {}) });
   console.log(`  ${p.name.padEnd(14)} ${String(cities.length).padStart(3)} places (capital ${p.capital}), view ${viewKm} km`);
 }
+
+// Per landsdeel: the places of its provinces (not the small villages of province maps only);
+// every provincial capital in level 1; listed = basislijst + the provinces' lists. A name in two
+// of its provinces gets the province, e.g. "Hengelo (O)".
+const regionEntries = [];
+for (const r of NL_REGIONS) {
+  const own = r.provinces.map((id) => provinces.find((p) => p.id === id));
+  const seen = new Set();
+  const list = [];
+  for (const c of all.filter((x) => own.includes(x.province) && !x.provinceOnly).sort((a, b) => b.pop - a.pop)) {
+    const key = `${c.province.id}:${c.name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    list.push(c);
+  }
+  const capitals = new Set([...own.map((p) => p.capital), ...(r.capitals ?? [])]);
+  const count = {};
+  for (const c of list) count[c.name] = (count[c.name] || 0) + 1;
+  const cities = list.map((c) => ({
+    ...out(c, count[c.name] > 1 ? `${c.name} (${c.province.abbr})` : c.name),
+    ...(capitals.has(c.name) ? { level: 1 } : {}),
+    ...(provinceLists[c.province.id]?.includes(c.name) ? { listed: true } : {}),
+  }));
+  const missing = [...capitals].filter((n) => !cities.some((c) => c.name === n && c.level === 1));
+  if (missing.length) throw new Error(`${r.name}: capitals not found: ${missing.join(', ')}`);
+  await fs.mkdir(path.join(ROOT, 'src', 'maps', r.id), { recursive: true });
+  await fs.writeFile(path.join(ROOT, 'src', 'maps', r.id, 'cities.json'), '[\n' + cities.map((c) => JSON.stringify(c)).join(',\n') + '\n]\n');
+  const geo = JSON.parse(await fs.readFile(path.join(ROOT, 'src', 'maps', r.id, 'geo.json'), 'utf8'));
+  const viewKm = viewKmOf(geo.bbox, 0.45, 40, 100);
+  regionEntries.push({ id: r.id, name: r.name, nameKey: r.nameKey, viewKm, ...(r.time ? { time: r.time } : {}) });
+  const listed = cities.filter((c) => c.listed).length;
+  console.log(`  ${r.name.padEnd(16)} ${String(cities.length).padStart(3)} places, ${listed} listed, view ${viewKm} km`);
+}
+// Landsdelen first: they come above the provinces in the menu.
+manifest.unshift(...regionEntries);
 await fs.writeFile(path.join(ROOT, 'src', 'maps', 'nl-provinces.json'), JSON.stringify(manifest, null, 2) + '\n');
 
 // ---------- Serbian regions ----------

@@ -1,5 +1,12 @@
 [
   {
+    "id": "nl-noord",
+    "name": "Noord-Nederland",
+    "nameKey": "regionNlNorth",
+    "viewKm": 89,
+    "areas": true
+  },
+  {
     "id": "nl-groningen",
     "name": "Groningen",
     "viewKm": 50,

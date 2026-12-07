@@ -156,13 +156,15 @@ export const MAPS: MapDefinition[] = [
       cities: (await import('./europe/cities.json')).default,
     }),
   },
-  // Netherlands per province: only that province's places, its capital always in level 1.
+  // Netherlands per landsdeel and per province: only its places, the (provincial) capitals
+  // always in level 1.
   ...provinces.map((p): MapDefinition => {
     const physical = provincePhysical[`./${p.id}/physical.json`];
     return {
       id: p.id,
-      name: p.name,
+      ...('nameKey' in p ? { nameKey: p.nameKey as StringKey } : { name: p.name }),
       parent: 'netherlands',
+      group: 'nameKey' in p ? 'groupLandsdelen' : 'groupProvinces',
       placeNames: 'native',
       viewKm: p.viewKm,
       pool: { first: 10, step: 10 },

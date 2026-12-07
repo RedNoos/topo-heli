@@ -8,9 +8,9 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { PROVINCES, SERBIA_REGIONS, GERMANY_REGIONS } from './provinces.mjs';
+import { PROVINCES, NL_REGIONS, SERBIA_REGIONS, GERMANY_REGIONS } from './provinces.mjs';
 import { INSETS, shiftGeoJSON, insetFrames } from './insets.mjs';
-import { ROOT, NZ_BBOX, CBS_COUNTRY_INTERVAL, cbsLandFile, cachedJson, mapshaperRun } from './lib.mjs';
+import { ROOT, NZ_BBOX, CBS_COUNTRY_INTERVAL, cbsLandFile, cachedJson, mapshaperRun, insideRing } from './lib.mjs';
 
 const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson';
 
@@ -205,18 +205,34 @@ async function cbsLand(interval) {
   return land;
 }
 
+/** The polygons of a (Multi)Polygon feature, one feature each. */
+const polygonsOf = (f) =>
+  (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map((coordinates) => ({
+    type: 'Feature',
+    properties: { ...f.properties },
+    geometry: { type: 'Polygon', coordinates },
+  }));
+
 /**
- * Netherlands from CBS: the whole country, or one province with the other provinces shown as
+ * Netherlands from CBS: the whole country, or one province (or a landsdeel: a group of
+ * provinces, with `islands` of other provinces) with the other provinces shown as
  * surroundings. Neighbouring countries come from Natural Earth, grown by 1.5 km so they reach
  * under the (more precise) Dutch border instead of leaving gaps.
  */
 async function cbsShapes(cfg) {
+  const own = cfg.provinces ?? (cfg.province ? [cfg.province] : null);
   // One screen pixel is ~200 m on the country map and ~115 m on a province map.
-  const land = await cbsLand(cfg.province ? 80 : CBS_COUNTRY_INTERVAL);
-  const isHome = (f) => !cfg.province || f.properties.prov === cfg.province;
-  const home = land.features.filter(isHome).map((f) => ({ ...f, properties: { code: 'HOME', home: true, prov: f.properties.prov } }));
-  if (!home.length) throw new Error(`CBS province not found: ${cfg.province}`);
-  const rest = land.features.filter((f) => !isHome(f)).map((f) => ({ ...f, properties: { code: 'REST', home: false } }));
+  const land = await cbsLand(own ? 80 : CBS_COUNTRY_INTERVAL);
+  const unknown = (own ?? []).filter((p) => !land.features.some((f) => f.properties.prov === p));
+  if (unknown.length) throw new Error(`CBS province not found: ${unknown.join(', ')}`);
+  // Islands of other provinces in the map (Texel): split off from their province.
+  const pieces = land.features.flatMap((f) => (own?.includes(f.properties.prov) || !cfg.islands ? [f] : polygonsOf(f)));
+  const islandAt = (pt) => (f) => !own.includes(f.properties.prov) && insideRing(pt, f.geometry.coordinates[0]);
+  const isIsland = (f) => cfg.islands?.some((pt) => islandAt(pt)(f)) ?? false;
+  for (const pt of cfg.islands ?? []) if (!pieces.some(islandAt(pt))) throw new Error(`No island at ${pt}`);
+  const isHome = (f) => !own || own.includes(f.properties.prov) || isIsland(f);
+  const home = pieces.filter(isHome).map((f) => ({ ...f, properties: { code: 'HOME', home: true, prov: f.properties.prov } }));
+  const rest = pieces.filter((f) => !isHome(f)).map((f) => ({ ...f, properties: { code: 'REST', home: false } }));
   if (!cfg.bbox) {
     // Province bbox plus a margin (~15 km) of surroundings.
     const [w, s, e, n] = boundsOf(home);
@@ -227,7 +243,9 @@ async function cbsShapes(cfg) {
   const others = filterFeatures(countries, (f) => f.properties.ADM0_A3 !== 'NLD');
   const grown = await shape(others, `-clip bbox=${[w - 0.6, s - 0.6, e + 0.6, n + 0.6].join(',')} -buffer radius=1.5km`);
   const neighbours = [...rest, ...(grown.features ?? []).map((f) => ({ ...f, properties: { code: 'OTHER', home: false } }))];
-  return { home, neighbours, provinces: cfg.province ? null : land };
+  // A landsdeel draws its province borders like a region's districts.
+  const districts = own && own.length > 1 ? { type: 'FeatureCollection', features: home.map((f) => ({ ...f, properties: { district: f.properties.prov } })) } : null;
+  return { home, neighbours, provinces: own ? null : land, districts };
 }
 
 /**
@@ -271,7 +289,7 @@ async function buildMap(id, cfg) {
   // Map data reaches a bit beyond the playable bbox: the camera may look past the edge (so
   // places near it are not hidden under the HUD), and that strip should still show the map.
   // Provinces are small: on wide screens the view is far wider than the province.
-  const DRAW_MARGIN = cfg.province || cfg.districts ? 1.2 : 0.35;
+  const DRAW_MARGIN = cfg.province || cfg.provinces || cfg.districts ? 1.2 : 0.35;
   const [bw, bs, be, bn] = cfg.bbox;
   const bbox = (proj ? cfg.bbox : [bw - DRAW_MARGIN, bs - DRAW_MARGIN, be + DRAW_MARGIN, bn + DRAW_MARGIN]).join(',');
   const projStr = proj && `+proj=laea +lat_0=${proj.lat0} +lon_0=${proj.lon0} +R=6371000`;
@@ -427,6 +445,11 @@ async function buildMap(id, cfg) {
 // like a neighbouring country. The bbox is derived from the province's shape.
 for (const p of PROVINCES) {
   MAPS[p.id] = { cbs: true, province: p.cbs, simplify: '100%' };
+}
+// Dutch landsdelen: like the provinces, a group of them (with islands of others) is the playable area.
+for (const r of NL_REGIONS) {
+  const provinces = r.provinces.map((id) => PROVINCES.find((p) => p.id === id).cbs);
+  MAPS[r.id] = { cbs: true, provinces, islands: r.islands, simplify: '100%' };
 }
 
 // Serbian regions: a group of districts is the playable area, the rest of Serbia is shown

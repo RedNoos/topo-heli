@@ -81,6 +81,8 @@ export interface MapDefinition {
   allKey?: StringKey;
   /** Sub-map of another map (a province of 'netherlands', a region of 'serbia'): chosen in that map's list. */
   parent?: string;
+  /** Heading of the sub-map in its parent's list (landsdelen above the provinces). */
+  group?: StringKey;
   /** Cities in play per level: first + step × (level − 1), best known first. Default: CONFIG.poolSize. */
   pool?: { first: number; step: number };
   /** Offers the Basislijst mode: only the listed places and the basislijst waters and areas. */

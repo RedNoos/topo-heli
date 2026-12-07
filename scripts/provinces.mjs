@@ -19,6 +19,18 @@ export const PROVINCES = [
   { id: 'nl-limburg', name: 'Limburg', cbs: 'Limburg', capital: 'Maastricht', abbr: 'L' },
 ];
 
+// Dutch landsdelen (as taught in school topography), built like the provinces: one map per group.
+// `provinces` are PROVINCES ids, `nameKey` the name in src/i18n.ts, `islands` points
+// ([lon, lat]) of islands of another province that are part of the map (Texel with the other
+// Wadden Islands; its places stay in their own province), `capitals` places in level 1 besides
+// the provincial capitals.
+export const NL_REGIONS = [
+  {
+    id: 'nl-noord', name: 'Noord-Nederland', nameKey: 'regionNlNorth',
+    provinces: ['nl-groningen', 'nl-friesland', 'nl-drenthe'], islands: [[4.8, 53.08]],
+  },
+];
+
 // Serbian regions, used like the provinces: one map per region. `districts` are the okruzi as
 // named by build-map.mjs (Natural Earth names; Kosovo's from its municipalities), `nameKey` the
 // region's name in src/i18n.ts, `capital` its main city (always in level 1).
