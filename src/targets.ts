@@ -23,6 +23,8 @@ export interface Target {
   core?: boolean;
   /** In the Basislijst mode's list: ranked and asked first (also in the free game). */
   listed?: boolean;
+  /** Rank in its province map (landsdelen, see City.rank). */
+  rank?: number;
   /** Anchor: the place itself for points, a label position for lakes, rivers and areas. */
   x: number;
   y: number;
@@ -152,7 +154,7 @@ function deepestPoint(t: Target): { x: number; y: number; depth: number } {
 }
 
 export function cityTargets(cities: City[], proj: Projection): Target[] {
-  return cities.map((c) => ({ kind: 'city', name: c.name, pop: c.pop, level: c.level, minLevel: c.minLevel, core: c.core, listed: c.listed, ...proj.project(c.lon, c.lat) }));
+  return cities.map((c) => ({ kind: 'city', name: c.name, pop: c.pop, level: c.level, minLevel: c.minLevel, core: c.core, listed: c.listed, rank: c.rank, ...proj.project(c.lon, c.lat) }));
 }
 
 export function physicalTargets(data: PhysicalData, proj: Projection): Target[] {

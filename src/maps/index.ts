@@ -167,7 +167,8 @@ export const MAPS: MapDefinition[] = [
       group: 'nameKey' in p ? 'groupLandsdelen' : 'groupProvinces',
       placeNames: 'native',
       viewKm: p.viewKm,
-      pool: { first: 10, step: 10 },
+      // Landsdelen: the pool of each of their provinces together.
+      pool: 'pool' in p ? (p.pool as MapDefinition['pool']) : { first: 10, step: 10 },
       // Places lie close together on the screen: show them a bit later.
       reveal: 0.75,
       practice: true,

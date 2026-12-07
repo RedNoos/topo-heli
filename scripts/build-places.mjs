@@ -213,13 +213,20 @@ for (const r of NL_REGIONS) {
     ...(capitals.has(c.name) ? { level: 1 } : {}),
     ...(provinceLists[c.province.id]?.includes(c.name) ? { listed: true } : {}),
   }));
+  // Rank in its own province map, in the game's order there (listed first, then population).
+  for (const p of own) {
+    const inP = cities.filter((_, i) => list[i].province === p).sort((a, b) => Number(!!b.listed) - Number(!!a.listed) || b.pop - a.pop);
+    inP.forEach((c, i) => (c.rank = i));
+  }
   const missing = [...capitals].filter((n) => !cities.some((c) => c.name === n && c.level === 1));
   if (missing.length) throw new Error(`${r.name}: capitals not found: ${missing.join(', ')}`);
   await fs.mkdir(path.join(ROOT, 'src', 'maps', r.id), { recursive: true });
   await fs.writeFile(path.join(ROOT, 'src', 'maps', r.id, 'cities.json'), '[\n' + cities.map((c) => JSON.stringify(c)).join(',\n') + '\n]\n');
   const geo = JSON.parse(await fs.readFile(path.join(ROOT, 'src', 'maps', r.id, 'geo.json'), 'utf8'));
   const viewKm = viewKmOf(geo.bbox, 0.45, 40, 100);
-  regionEntries.push({ id: r.id, name: r.name, nameKey: r.nameKey, viewKm, ...(r.time ? { time: r.time } : {}) });
+  // The pool of a province map (10 + 10 per level) for each province.
+  const pool = { first: 10 * own.length, step: 10 * own.length };
+  regionEntries.push({ id: r.id, name: r.name, nameKey: r.nameKey, viewKm, pool, ...(r.time ? { time: r.time } : {}) });
   const listed = cities.filter((c) => c.listed).length;
   console.log(`  ${r.name.padEnd(16)} ${String(cities.length).padStart(3)} places, ${listed} listed, view ${viewKm} km`);
 }

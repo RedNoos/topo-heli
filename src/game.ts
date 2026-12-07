@@ -112,10 +112,13 @@ export class Game {
     const pool = options.pool;
     this.poolSize = pool ? (level) => pool.first + pool.step * (level - 1) : CONFIG.poolSize;
     this.projection = new Projection(data.geo);
-    const cities = cityTargets(data.cities, this.projection).sort((a, b) => Number(!!b.listed) - Number(!!a.listed) || b.pop - a.pop);
+    const cities = cityTargets(data.cities, this.projection).sort(
+      (a, b) => Number(!!b.listed) - Number(!!a.listed) || (a.rank ?? 0) - (b.rank ?? 0) || b.pop - a.pop,
+    );
     const physical = (options.physical || this.practice) && data.physical ? physicalTargets(data.physical, this.projection) : [];
-    // Discover mode: the best-known places only, in the order "Against the clock" adds them.
-    const shown = this.discover ? cities.slice(0, CONFIG.discover.places) : cities;
+    // Discover mode: the best-known places only, in the order "Against the clock" adds them
+    // (landsdelen: those best known in their own province).
+    const shown = this.discover ? cities.filter((c, i) => (c.rank ?? i) < CONFIG.discover.places) : cities;
     this.targets = [...shown, ...physical].filter((t) => !this.practice || options.practiceAll || t.listed);
     if (this.discover) {
       for (const t of this.targets) {

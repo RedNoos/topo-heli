@@ -42,6 +42,11 @@ export interface City {
   core?: boolean;
   /** In the Basislijst mode's list (basislijst, plus well-known places on province maps): asked first. */
   listed?: boolean;
+  /**
+   * Landsdelen: rank in its own province map (0 = best known). Ranks before population, so the
+   * provinces take turns and every place comes up at the level of its province map.
+   */
+  rank?: number;
 }
 
 /** Optional physical-geography targets (scripts/build-physical.mjs). */

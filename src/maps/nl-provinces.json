@@ -4,6 +4,10 @@
     "name": "Noord-Nederland",
     "nameKey": "regionNlNorth",
     "viewKm": 89,
+    "pool": {
+      "first": 30,
+      "step": 30
+    },
     "areas": true
   },
   {
@@ -11,6 +15,10 @@
     "name": "Oost-Nederland",
     "nameKey": "regionNlEast",
     "viewKm": 77,
+    "pool": {
+      "first": 30,
+      "step": 30
+    },
     "areas": true
   },
   {
@@ -18,6 +26,10 @@
     "name": "West-Nederland",
     "nameKey": "regionNlWest",
     "viewKm": 90,
+    "pool": {
+      "first": 30,
+      "step": 30
+    },
     "areas": true
   },
   {
@@ -25,6 +37,10 @@
     "name": "Zuid-Nederland",
     "nameKey": "regionNlSouth",
     "viewKm": 100,
+    "pool": {
+      "first": 30,
+      "step": 30
+    },
     "areas": true
   },
   {
