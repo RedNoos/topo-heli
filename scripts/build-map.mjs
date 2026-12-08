@@ -100,9 +100,10 @@ const MAPS = {
     home: (p) => p.CONTINENT === 'Europe' || ['TUR', 'CYP'].includes(p.ADM0_A3),
     // Territories drawn as part of another country.
     merge: { KOS: 'SRB', ALD: 'FIN', JEY: 'GBR', GGY: 'GBR', IMN: 'GBR', GIB: 'GBR', FRO: 'DNK' },
-    bbox: [-30, 25, 60, 75],
-    // Lambert azimuthal equal-area (like EPSG:3035), clipped to a rectangle in km.
-    projection: { type: 'laea', lon0: 15, lat0: 52, rect: [-2350, -2000, 2450, 2300] },
+    bbox: [-30, 25, 70, 75],
+    // Lambert azimuthal equal-area (like EPSG:3035), clipped to a rectangle in km. East to the
+    // Caspian Sea, the Caucasus and the Urals (on the Dutch basislijst topografie).
+    projection: { type: 'laea', lon0: 15, lat0: 52, rect: [-2350, -2000, 2850, 2300] },
     simplify: 'interval=2500',
     minIslandKm2: 60,
     colorCountries: true,
@@ -429,7 +430,8 @@ async function buildMap(id, cfg) {
   if (cfg.colorCountries) {
     const features = homeCountries.features;
     const colors = colorCountries(features, 6);
-    out.countries = features.map((f, i) => ({ c: colors[i], p: parts({ features: [f] }) }));
+    // a3: the country code (ADM0_A3), for the country targets in build-physical.
+    out.countries = features.map((f, i) => ({ c: colors[i], a3: f.properties.code, p: parts({ features: [f] }) }));
     out.borders = parts(await shape(homeFc, `-dissolve code ${area()} -filter-slivers -innerlines`));
     console.log(`  ${features.length} countries, colours used: ${new Set(colors).size}`);
   }

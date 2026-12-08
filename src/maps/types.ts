@@ -20,8 +20,8 @@ export interface GeoData {
   lakesOutside: LonLat[][][];
   /** Default: equirectangular around the bbox centre. */
   projection?: { type: 'laea'; lon0: number; lat0: number; /** [minX, minY, maxX, maxY] km, y up. */ rect: number[] };
-  /** Multi-country maps: each country with a colour index (neighbours differ). */
-  countries?: { c: number; p: LonLat[][][] }[];
+  /** Multi-country maps: each country with a colour index (neighbours differ) and its code (ADM0_A3). */
+  countries?: { c: number; a3: string; p: LonLat[][][] }[];
   /** Borders between the countries above. */
   borders?: LonLat[][];
   /** Far-away islands moved closer at build time (scripts/insets.mjs): frames to draw, lon/lat box. */
@@ -57,8 +57,8 @@ export interface PhysicalData {
   lakes: { name: string; level: number; type?: 'water'; core?: boolean; rings: LonLat[][]; holes?: LonLat[][] }[];
   /** Located at the range's main peak. */
   mountains: { name: string; level: number; core?: boolean; lat: number; lon: number; ele: number | null }[];
-  /** Regions found by flying into them (provinces, German states, Finnish regions, islands, Veluwe, ...). */
-  areas?: { name: string; level: number; type?: 'province' | 'voivodeship' | 'state' | 'region' | 'island'; core?: boolean; rings: LonLat[][]; holes?: LonLat[][] }[];
+  /** Regions found by flying into them (provinces, German states, Finnish regions, islands, Veluwe, countries, mountain ranges, ...). */
+  areas?: { name: string; level: number; type?: 'province' | 'voivodeship' | 'state' | 'region' | 'island' | 'country' | 'range'; core?: boolean; rings: LonLat[][]; holes?: LonLat[][] }[];
   /** Point features other than mountains (Schiphol, Waitangi Treaty Grounds). */
   landmarks?: { name: string; level: number; type: 'airport' | 'historic'; core?: boolean; lat: number; lon: number }[];
   /**

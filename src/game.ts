@@ -83,6 +83,8 @@ export class Game {
   private sizes = new Map<Target, number>();
   /** Discover mode: narrow lakes (shore to middle within the catch radius), found from near them too. */
   private narrow = new Set<Target>();
+  /** Small countries (Malta, Andorra, ...): a few pixels on a continent map, found like a place. */
+  private small = new Set<Target>();
   /** Basislijst mode: skipped targets, asked again once the others are done. */
   private later = new Set<Target>();
   private lastFoundAt = 0;
@@ -120,6 +122,10 @@ export class Game {
     // (landsdelen: those best known in their own province).
     const shown = this.discover ? cities.filter((c, i) => (c.rank ?? i) < CONFIG.discover.places) : cities;
     this.targets = [...shown, ...physical].filter((t) => !this.practice || options.practiceAll || t.listed);
+    for (const t of this.targets) {
+      // The anchor is the deepest point: its depth is half the country's width.
+      if (t.sub === 'country' && edgeDistance(t, t) < CONFIG.smallCountryShare * CONFIG.catchRadius * this.distScale) this.small.add(t);
+    }
     if (this.discover) {
       for (const t of this.targets) {
         const pts = t.samples ?? t.rings?.flat();
@@ -416,6 +422,7 @@ export class Game {
       case 'mountain':
         return this.targetDistance <= catchKm * CONFIG.mountainCatchFactor;
       case 'area':
+        if (this.small.has(t)) return this.targetDistance <= catchKm;
         // Touching is not enough: fly in, past the edge.
         return this.targetDistance === 0 && edgeDistance(t, this.heli) >= t.depth!;
       default:

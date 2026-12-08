@@ -155,6 +155,11 @@ export const MAPS: MapDefinition[] = [
       geo: (await import('./europe/geo.json')).default as never,
       cities: (await import('./europe/cities.json')).default,
     }),
+    // Countries, seas, rivers, mountain ranges and regions (Natural Earth).
+    loadPhysical: async () => (await import('./europe/physical.json')).default as never,
+    physicalKind: 'all',
+    // The basislijst topografie of Europe: 37 cities in cities.json, the rest in physical.json.
+    practice: true,
   },
   // Netherlands per landsdeel and per province: only its places, the (provincial) capitals
   // always in level 1.

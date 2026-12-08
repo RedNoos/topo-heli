@@ -1,4 +1,4 @@
-// Builds physical-geography targets (rivers, lakes, mountains) from OpenStreetMap.
+// Builds physical-geography targets (rivers, lakes, mountains) from OpenStreetMap (Europe: Natural Earth).
 //
 //   npm run build:physical            -> every map in PHYSICAL
 //   npm run build:physical -- serbia  -> one map
@@ -457,6 +457,80 @@ const PHYSICAL = {
       areas: ['Hollandsch Diep', 'Hollands Diep', 'Brielse Meer', 'Haringvliet', 'IJ', 'Ketelmeer', 'Zwarte Meer', 'Volkerak', 'Biesbosch'],
     },
   },
+  // Europe: from Natural Earth (see buildNaturalEarth), English names like the places; the
+  // translations are in the hand-made src/maps/europe/names.*.json.
+  europe: {
+    naturalEarth: true,
+    // Countries as drawn (geo.json, by ADM0_A3). Not Monaco, San Marino and Vatican City: tiny,
+    // and their capitals carry the same name.
+    countries: {
+      1: [['NLD', 'Netherlands'], ['BEL', 'Belgium'], ['DEU', 'Germany'], ['FRA', 'France'], ['GBR', 'United Kingdom'], ['ESP', 'Spain'], ['PRT', 'Portugal'],
+        ['ITA', 'Italy'], ['CHE', 'Switzerland'], ['AUT', 'Austria'], ['DNK', 'Denmark'], ['NOR', 'Norway'], ['SWE', 'Sweden'], ['FIN', 'Finland'],
+        ['POL', 'Poland'], ['GRC', 'Greece'], ['IRL', 'Ireland'], ['ISL', 'Iceland'], ['RUS', 'Russia']],
+      2: [['LUX', 'Luxembourg'], ['CZE', 'Czechia'], ['SVK', 'Slovakia'], ['HUN', 'Hungary'], ['SVN', 'Slovenia'], ['HRV', 'Croatia'],
+        ['BIH', 'Bosnia and Herzegovina'], ['SRB', 'Serbia'], ['ALB', 'Albania'], ['BGR', 'Bulgaria'], ['ROU', 'Romania'], ['UKR', 'Ukraine'],
+        ['EST', 'Estonia'], ['LVA', 'Latvia'], ['LTU', 'Lithuania'], ['CYP', 'Cyprus'], ['MLT', 'Malta']],
+      3: [['TUR', 'Turkey'], ['BLR', 'Belarus'], ['MDA', 'Moldova'], ['MNE', 'Montenegro'], ['MKD', 'North Macedonia'], ['AND', 'Andorra'], ['LIE', 'Liechtenstein']],
+    },
+    // Natural Earth river names: { name, ne: [names] } where the river has several.
+    rivers: {
+      1: [{ name: 'Rhine', ne: ['Rhine', 'Rhein'] }, { name: 'Danube', ne: ['Danube', 'Donau'] }],
+      2: ['Volga', 'Seine', 'Thames', 'Rhône', 'Po'],
+      3: [{ name: 'Scheldt', ne: ['Schelde'] }],
+    },
+    // Seas: Natural Earth marine polygons, merged (the Mediterranean with its smaller seas), or an outline.
+    waterAreas: {
+      1: [
+        { name: 'North Sea', type: 'water', marine: ['North Sea'] },
+        { name: 'Baltic Sea', type: 'water', marine: ['Baltic Sea', 'Gulf of Bothnia', 'Gulf of Finland', 'Gulf of Riga', 'Mecklenburger Bucht'] },
+        {
+          name: 'Mediterranean Sea',
+          type: 'water',
+          marine: ['Mediterranean Sea', 'Alboran Sea', 'Balearic Sea', 'Golfe du Lion', 'Ligurian Sea', 'Tyrrhenian Sea', 'Ionian Sea', 'Adriatic Sea', 'Aegean Sea', 'Sea of Crete'],
+        },
+        { name: 'Black Sea', type: 'water', marine: ['Black Sea'] },
+      ],
+      2: [
+        { name: 'English Channel', type: 'water', marine: ['English Channel'] },
+        // Natural Earth has only slivers: a rough outline, Trafalgar/Spartel to Gibraltar/Ceuta.
+        { name: 'Strait of Gibraltar', type: 'water', outline: [[-6.05, 36.2], [-5.6, 36.05], [-5.35, 36.12], [-5.28, 35.88], [-5.6, 35.9], [-5.95, 35.77]] },
+        { name: 'Caspian Sea', type: 'water', marine: ['Caspian Sea'] },
+      ],
+    },
+    // Mountain ranges, regions and islands: a Natural Earth geography polygon (`region`), map
+    // units (`units`: England, Flanders, ...), countries or a rough outline; cut to the land.
+    zones: {
+      1: [
+        { name: 'Alps', type: 'range', region: 'ALPS' },
+        { name: 'Pyrenees', type: 'range', region: 'PYRENEES' },
+        // As in Dutch schoolbooks: Norway, Sweden and Denmark.
+        { name: 'Scandinavia', type: 'region', countries: ['NOR', 'SWE', 'DNK'] },
+      ],
+      2: [
+        { name: 'Ardennes', type: 'range', region: 'Ardennes' },
+        { name: 'Caucasus', type: 'range', region: 'CAUCASUS MTS.' },
+        { name: 'Ural Mountains', type: 'range', region: 'URAL MOUNTAINS' },
+        { name: 'England', type: 'region', units: ['ENG'] },
+        { name: 'Scotland', type: 'region', units: ['SCT'] },
+        { name: 'Sicily', type: 'island', region: 'Sicilia' },
+      ],
+      3: [
+        { name: 'Flanders', type: 'region', units: ['BFR'] },
+        { name: 'Wallonia', type: 'region', units: ['BWR'] },
+        // Same outline as on the Germany map.
+        { name: 'Ruhr', type: 'region', outline: [[6.6, 51.35], [6.6, 51.65], [7.1, 51.72], [7.7, 51.72], [7.9, 51.6], [7.6, 51.38], [7.2, 51.32], [6.9, 51.33]] },
+      ],
+    },
+    // The basislijst topografie of Europe (SLO; with its 37 cities in cities.json: 100 names).
+    core: [
+      'Albania', 'Belgium', 'Bosnia and Herzegovina', 'Bulgaria', 'Cyprus', 'Denmark', 'Germany', 'Estonia', 'Finland', 'France', 'Greece', 'Hungary',
+      'Ireland', 'Iceland', 'Italy', 'Croatia', 'Latvia', 'Lithuania', 'Luxembourg', 'Malta', 'Netherlands', 'Norway', 'Ukraine', 'Austria', 'Poland',
+      'Portugal', 'Romania', 'Russia', 'Serbia', 'Slovenia', 'Slovakia', 'Spain', 'Czechia', 'United Kingdom', 'Sweden', 'Switzerland',
+      'Danube', 'Po', 'Rhône', 'Rhine', 'Scheldt', 'Seine', 'Thames', 'Volga',
+      'Caspian Sea', 'Mediterranean Sea', 'English Channel', 'North Sea', 'Baltic Sea', 'Strait of Gibraltar', 'Black Sea',
+      'Alps', 'Ardennes', 'Caucasus', 'Pyrenees', 'Ural Mountains', 'England', 'Scotland', 'Flanders', 'Wallonia', 'Scandinavia', 'Ruhr', 'Sicily',
+    ],
+  },
 };
 
 // ---------- helpers ----------
@@ -879,16 +953,94 @@ async function buildWaterAreas(id, cfg) {
   return result;
 }
 
+const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson';
+const naturalEarth = (layer) => cachedJson(`${layer}.geojson`, `${NE}/${layer}.geojson`);
+
+/**
+ * A continent (Europe) from Natural Earth: OpenStreetMap is far too detailed at that scale.
+ * Countries as drawn in geo.json; rivers by name; seas (`waterAreas`: marine polygons, land cut
+ * out) and `zones` (see the config), cut to the map's land and its projected rectangle.
+ */
+async function buildNaturalEarth(id, cfg) {
+  const geo = JSON.parse(await fs.readFile(path.join(ROOT, 'src', 'maps', id, 'geo.json'), 'utf8'));
+  const fc = (features) => ({ type: 'FeatureCollection', features: features.map((f) => ({ ...f, properties: {} })) });
+  const land = fc([...geo.home, ...geo.neighbours].map(featureOf));
+  const { lon0, lat0, rect } = geo.projection;
+  const inRect = `-clip bbox=${geo.bbox.join(',')} -proj +proj=laea +lat_0=${lat0} +lon_0=${lon0} +R=6371000 from=wgs84 -clip bbox=${rect.map((v) => v * 1000).join(',')} -proj wgs84`;
+  const shapeOf = (polys) => ({ rings: round(polys.map((p) => p[0])), holes: round(polys.flatMap((p) => p.slice(1))) });
+
+  const riverSource = await naturalEarth('ne_10m_rivers_lake_centerlines');
+  const clip = await countryClip(id, 2);
+  const rivers = [];
+  for (const { level, item } of byLevel(cfg.rivers)) {
+    const { name, ne = [name] } = typeof item === 'string' ? { name: item } : item;
+    const features = riverSource.features.filter((f) => ne.includes(f.properties.name));
+    const lines = features.length
+      ? linesOf(await mapshaperRun('-i in.json -clip clip.json -simplify interval=1000', { 'in.json': fc(features), 'clip.json': clip }))
+      : [];
+    if (!lines.length) missing(`river not found: ${name}`);
+    else rivers.push({ name, level, lines: round(lines) });
+  }
+
+  const marine = await naturalEarth('ne_10m_geography_marine_polys');
+  const lakes = [];
+  for (const { level, item } of byLevel(cfg.waterAreas)) {
+    const names = item.marine ?? [];
+    const shapes = item.outline ? [featureOf([[...item.outline, item.outline[0]]])] : marine.features.filter((f) => names.includes(f.properties.name));
+    const absent = names.filter((n) => !shapes.some((f) => f.properties.name === n));
+    if (absent.length) {
+      missing(`sea not found: ${absent.join(', ')} (${item.name})`);
+      continue;
+    }
+    const polys = polygonsOf(await mapshaperRun(
+      `-i area.json -dissolve -erase land.json ${inRect} -simplify interval=2000 keep-shapes -filter-slivers`,
+      { 'area.json': fc(shapes), 'land.json': land },
+    ));
+    if (!polys.length) missing(`sea empty on this map: ${item.name}`);
+    else lakes.push({ name: item.name, level, type: item.type, ...shapeOf(polys) });
+  }
+
+  const regions = await naturalEarth('ne_10m_geography_regions_polys');
+  const units = await naturalEarth('ne_10m_admin_0_map_units');
+  const countryShapes = (codes) => geo.countries.filter((c) => codes.includes(c.a3)).flatMap((c) => c.p).map(featureOf);
+  const areas = [];
+  for (const { level, item: [a3, name] } of byLevel(cfg.countries)) {
+    const polys = geo.countries.find((c) => c.a3 === a3)?.p;
+    if (!polys) missing(`country not found: ${a3} (${name})`);
+    else areas.push({ name, level, type: 'country', ...shapeOf(polys) });
+  }
+  for (const { level, item } of byLevel(cfg.zones)) {
+    const shapes = item.region
+      ? regions.features.filter((f) => f.properties.NAME === item.region)
+      : item.units
+        ? units.features.filter((f) => item.units.includes(f.properties.GU_A3))
+        : item.countries
+          ? countryShapes(item.countries)
+          : [featureOf([[...item.outline, item.outline[0]]])];
+    const polys = shapes.length
+      ? polygonsOf(await mapshaperRun(
+        '-i area.json -dissolve -clip land.json -simplify interval=2000 keep-shapes -filter-slivers',
+        { 'area.json': fc(shapes), 'land.json': land },
+      ))
+      : [];
+    if (!polys.length) missing(`area not found: ${item.name}`);
+    else areas.push({ name: item.name, level, type: item.type, ...shapeOf(polys) });
+  }
+  return { rivers, lakes, mountains: [], areas };
+}
+
 async function build(id, cfg) {
   console.log(`Building physical features for ${id}`);
   notFound = [];
-  const out = {
-    rivers: await buildRivers(id, cfg),
-    lakes: [...(await buildLakes(id, cfg)), ...(await buildWaterAreas(id, cfg))],
-    mountains: await buildMountains(id, cfg),
-  };
+  const out = cfg.naturalEarth
+    ? await buildNaturalEarth(id, cfg)
+    : {
+      rivers: await buildRivers(id, cfg),
+      lakes: [...(await buildLakes(id, cfg)), ...(await buildWaterAreas(id, cfg))],
+      mountains: await buildMountains(id, cfg),
+    };
   if (cfg.lines) out.rivers.push(...(await buildLines(id, cfg)));
-  if (cfg.zones) out.areas = await buildAreas(id, cfg);
+  if (cfg.zones && !cfg.naturalEarth) out.areas = await buildAreas(id, cfg);
   if (cfg.landmarks) out.landmarks = byLevel(cfg.landmarks).map(({ level, item }) => ({ level, ...item }));
   if (cfg.core) {
     const mark = (list, all = false) => list?.forEach((x) => (all || cfg.core.includes(x.name)) && (x.core = true));

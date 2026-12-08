@@ -4,7 +4,8 @@ Browser topography game: fly a helicopter to named places on a map. Vite 6 + Typ
 no framework. Maps: Serbia (Kosovo as part of Serbia; whole country + 6 region maps), the Netherlands
 (whole country + 4 landsdeel maps (Noord, Oost, West, Zuid) + 12 province maps), Germany (whole country + 13 region maps: the Länder, city states
 inside the Land around them), Finland (whole country only; Lambert projection), New Zealand (whole country only; the
-Chatham Islands as an inset), Poland (whole country only) and Europe. UI in English, Dutch, German, Polish, Serbian Latin and
+Chatham Islands as an inset), Poland (whole country only) and Europe (with countries, seas and ranges
+as targets; Basislijst mode = the SLO basislijst topografie of Europe). UI in English, Dutch, German, Polish, Serbian Latin and
 Serbian Cyrillic.
 
 Live at https://topoheli.com/ (custom domain, registered at Porkbun; public repo RedNoos/topo-heli;
@@ -51,7 +52,7 @@ prefix `topo-heli-test:`, no statistics, noindex and a TEST label. Locally: `npm
   ones from `src/maps/de-regions.json`. Maps with names in another language load per-language name
   tables (`names.<lang>.json`; Europe's are hand-made, the others come from `data/*.json`).
 - Generated data (do not edit by hand): `src/maps/<id>/{geo,cities,physical}.json` (except
-  `serbia/cities.json`, curated), `germany/names.*.json`, `nl-provinces.json`, `rs-regions.json`,
+  `serbia/cities.json` and `europe/cities.json`, curated), `germany/names.*.json`, `nl-provinces.json`, `rs-regions.json`,
   `de-regions.json`.
 
 ## Data builds
@@ -87,7 +88,9 @@ rebuilds only the Serbian / German region files).
 - `scripts/insets.mjs`: far-away islands (the Chathams) moved closer at build time; all three
   builds shift the raw source data, `geo.json` gets the frames (`insets`) the renderer draws.
 - `scripts/build-physical.mjs`: per-map config of rivers, lakes, mountains, `zones` (areas),
-  `landmarks`, `lines`, `waterAreas` and `core` (basislijst names). mapshaper gotchas: a field
+  `landmarks`, `lines`, `waterAreas` and `core` (basislijst names). Europe is built from Natural
+  Earth instead of Overpass (`naturalEarth: true`, `buildNaturalEarth`): countries from its
+  `geo.json` (`countries[].a3`), seas, rivers, ranges and regions. mapshaper gotchas: a field
   called `name` clashes with its `name=` option; attribute-less output is a GeometryCollection.
 
 ## Testing

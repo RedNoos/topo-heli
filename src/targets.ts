@@ -38,8 +38,8 @@ export interface Target {
   holes?: Pt[][];
   /** Areas: how far (km) inside the edge the helicopter must be. */
   depth?: number;
-  /** Canal or dike (river kind), sea/estuary (lake kind), province, voivodeship, state or island (area kind), airport or historic site (landmark kind). */
-  sub?: 'canal' | 'dike' | 'water' | 'province' | 'voivodeship' | 'state' | 'region' | 'island' | 'airport' | 'historic';
+  /** Canal or dike (river kind), sea/estuary (lake kind), province, voivodeship, state, island, country or mountain range (area kind), airport or historic site (landmark kind). */
+  sub?: 'canal' | 'dike' | 'water' | 'province' | 'voivodeship' | 'state' | 'region' | 'island' | 'country' | 'range' | 'airport' | 'historic';
 }
 
 function segmentDistance(p: Pt, a: Pt, b: Pt) {

@@ -48,6 +48,11 @@ export const CONFIG = {
    * (real km, not scaled) from the edge, or half the depth of a narrow area.
    */
   area: { insideKm: 2, maxShare: 0.5 },
+  /**
+   * Countries narrower than this share of the catch radius (half width, from their deepest
+   * point) are found like a place: within the catch radius of them.
+   */
+  smallCountryShare: 0.4,
 
   /** Distance at which the target's flashing dot becomes visible, per level. */
   revealRadius: (level: number) => Math.max(12, 50 - (level - 1) * 7),
