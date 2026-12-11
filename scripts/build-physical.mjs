@@ -1139,7 +1139,8 @@ async function buildDerived(id, fromId) {
   // A landsdeel skips only what all its provinces skip (Zeeland keeps the Oosterschelde).
   const ownIds = NL_REGIONS.find((r) => r.id === id)?.provinces ?? [id];
   const skips = PROVINCES.filter((p) => ownIds.includes(p.id)).map((p) => p.skipPhysical ?? []);
-  const skip = skips[0].filter((name) => skips.every((list) => list.includes(name)));
+  // Serbian and German regions have no skip lists.
+  const skip = skips.length ? skips[0].filter((name) => skips.every((list) => list.includes(name))) : [];
   // Areas mostly inside the province (not the provinces themselves); points inside it.
   const inHome = (pt) => home.some((poly) => insideRing(pt, poly[0]));
   // Lakes inside the land (Serbia) or next to it (Dutch waters lie outside the CBS land).
