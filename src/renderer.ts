@@ -242,6 +242,8 @@ export class Renderer {
   private scale = 1;
   private cam = { x: 0, y: 0 };
   private rotor = 0;
+  /** Angle the main rotor turned since the last frame (rad), smeared out by fillBlades. */
+  private rotorSweep = 0;
   private time = 0;
   /** Screen space covered by HUD bars (px); the camera keeps the map clear of them. */
   private insets = { top: 0, bottom: 0 };
@@ -355,6 +357,8 @@ export class Renderer {
     const { ctx, game } = this;
     this.time += dt;
     this.rotor += dt * 28;
+    // At most half the 90° symmetry of the blade cross, or the smear would look like a disc.
+    this.rotorSweep = Math.min(dt * 28, Math.PI / 4);
 
     this.calmCamera(dt);
     this.clampCamera();
@@ -865,9 +869,7 @@ export class Renderer {
     s.fill(HELI.disc);
     s.save();
     s.translate(HUB.x, HUB.y);
-    s.rotate(this.rotor);
-    s.globalAlpha = 0.4;
-    s.fill(HELI.blades);
+    this.fillBlades(s, 0.4);
     s.restore();
 
     // Body, tail, fin, skids and tail rotor, opaque. Each part is filled on its own: merged
@@ -926,12 +928,27 @@ export class Renderer {
     ctx.fillStyle = 'rgba(40,40,40,0.10)';
     ctx.fill(HELI.disc);
     ctx.translate(HUB.x, HUB.y);
-    ctx.rotate(this.rotor);
     ctx.fillStyle = '#2b2b2b';
-    ctx.fill(HELI.blades);
+    this.fillBlades(ctx, 1);
+    ctx.rotate(this.rotor);
     ctx.fillStyle = '#666';
     ctx.fill(HELI.hub);
     ctx.restore();
+  }
+
+  /**
+   * The main rotor blades at `alpha` (context at the hub, fill style set), with fainter copies over the arc
+   * they swept since the last frame: motion blur, so the rotor looks the same at 60 and 120 Hz
+   * instead of jumping ~27° a frame on a 60 Hz screen.
+   */
+  private fillBlades(c: CanvasRenderingContext2D, alpha: number) {
+    for (const [back, a] of [[2 / 3, 0.25], [1 / 3, 0.45], [0, 1]]) {
+      c.save();
+      c.rotate(this.rotor - back * this.rotorSweep);
+      c.globalAlpha = alpha * a;
+      c.fill(HELI.blades);
+      c.restore();
+    }
   }
 
   /** Small crosshair where a click or tap sent the helicopter; white, so it is not taken for the red target dot. */
