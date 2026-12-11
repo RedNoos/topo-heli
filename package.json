@@ -13,6 +13,7 @@
     "build:places": "node scripts/build-places.mjs",
     "shots": "node tools/shots.mjs",
     "playtest": "node tools/playtest.mjs",
+    "snapshot": "node tools/snapshot.mjs",
     "build:test": "tsc && vite build --mode test",
     "dev:test": "vite --mode test --host --port 5181 --strictPort"
   },

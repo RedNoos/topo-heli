@@ -20,3 +20,7 @@ description: Rebuild Topo Heli's generated map data (geo, places, physical featu
    every server three times), so retry later instead of changing the query.
 4. `git diff --stat src/maps` should only touch the files you expected; then `npm run build`
    and `npm run playtest -- --map <affected map> --mode list` (or `physical`).
+5. After changing a build script itself, also run one country with sub-maps (`build:physical --
+   serbia` or `-- germany`): that path derives the region files and is skipped by single-map runs,
+   so a crash there went unnoticed for weeks once. A change that should not alter the data must
+   leave `git status --short src/maps` empty (see the compare-main skill).

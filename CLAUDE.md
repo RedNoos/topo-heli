@@ -30,7 +30,8 @@ prefix `topo-heli-test:`, no statistics, noindex and a TEST label. Locally: `npm
 ## Skills
 
 `.claude/skills/`: `deploy` (push + Pages run), `check-ui` (screenshots + playtest), `add-text`
-(texts in six languages), `rebuild-data` (data builds in the right order, with checks).
+(texts in six languages), `rebuild-data` (data builds in the right order, with checks),
+`compare-main` (prove a refactor changes nothing: UI snapshots and rebuilt data against `main`).
 
 ## Layout
 
@@ -107,6 +108,9 @@ rebuilds only the Serbian / German region files).
 - `npm run shots -- --map <id> --mode ... --lang nl|en|de|pl|sr-Latn|sr-Cyrl`: menu, game and end
   screen on desktop and phone into `.shots/` (gitignored). Read the PNGs to check. Modes as for
   playtest plus `discover` / `discover-physical` (a `hover` shot instead of the end screen).
+- `npm run snapshot -- --out <file>`: the menu, HUD and end screen as text for maps × modes ×
+  languages (random parts blanked out); diff two runs to prove a change keeps the UI the same
+  (`TOPO_URL` for another server; see the compare-main skill).
 - In the dev build `window.__game()` and `window.__renderer()` expose the live game for scripts.
 
 ## Conventions
