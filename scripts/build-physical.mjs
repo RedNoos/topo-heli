@@ -474,8 +474,8 @@ const PHYSICAL = {
     },
     // Natural Earth river names: { name, ne: [names] } where the river has several.
     rivers: {
-      1: [{ name: 'Rhine', ne: ['Rhine', 'Rhein'] }, { name: 'Danube', ne: ['Danube', 'Donau'] }],
-      2: ['Volga', 'Seine', 'Thames', 'Rhône', 'Po'],
+      1: [{ name: 'Rhine', ne: ['Rhine', 'Rhein', 'Rhin'] }, { name: 'Danube', ne: ['Danube', 'Donau'] }],
+      2: ['Volga', 'Seine', 'Thames', { name: 'Rhône', ne: ['Rhône', 'Rhne'] }, 'Po'],
       3: [{ name: 'Scheldt', ne: ['Schelde'] }],
     },
     // Seas: Natural Earth marine polygons, merged (the Mediterranean with its smaller seas), or an outline.
