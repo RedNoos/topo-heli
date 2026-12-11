@@ -320,18 +320,10 @@ async function selectMap(def: MapDefinition) {
   practiceOn = !discoverOn && !!def.practice && loadOption(PRACTICE_KEY);
   renderMapSelect();
   const withPhysical = wantsPhysical();
-  const [data, physical, serbianNames, dutchNames, germanNames, polishNames, englishNames] = await Promise.all([
-    def.load(),
-    withPhysical ? def.loadPhysical?.() : undefined,
-    def.loadSerbianNames?.(),
-    def.loadDutchNames?.(),
-    def.loadGermanNames?.(),
-    def.loadPolishNames?.(),
-    def.loadEnglishNames?.(),
-  ]);
+  const [data, physical, names] = await Promise.all([def.load(), withPhysical ? def.loadPhysical?.() : undefined, def.loadNames?.()]);
   // Ignore if the player picked another map while this one loaded.
   if (def !== mapDef) return;
-  setPlaceNames(def.placeNames, serbianNames, dutchNames, germanNames, polishNames, englishNames);
+  setPlaceNames(def.placeNames, names);
   mapData = { ...data, physical };
   // Physical ticked while the map loaded: load it now (optionChanged also renders and redraws).
   if (wantsPhysical() && !withPhysical) return optionChanged();

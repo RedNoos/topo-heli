@@ -1,4 +1,4 @@
-import type { Flag, StringKey } from '../i18n';
+import type { Flag, PlaceNames, StringKey } from '../i18n';
 
 export type LonLat = [number, number];
 
@@ -105,20 +105,11 @@ export interface MapDefinition {
   time?: { start: number; levelBonus: number };
   /**
    * Place names: 'sr-Latn' = written in Serbian Latin (transliterated for Cyrillic);
-   * 'native' = shown as-is, or via loadSerbianNames / loadDutchNames / loadGermanNames / loadPolishNames /
-   * loadEnglishNames.
+   * 'native' = shown as-is, or as in the language's table from loadNames.
    */
   placeNames: 'sr-Latn' | 'native';
-  /** Serbian (Cyrillic) names by place name, for maps whose names are not Serbian. */
-  loadSerbianNames?: () => Promise<Record<string, string>>;
-  /** Dutch names by place name, where they differ (e.g. Vienna -> Wenen). */
-  loadDutchNames?: () => Promise<Record<string, string>>;
-  /** German names by place name, where they differ (e.g. Vienna -> Wien). */
-  loadGermanNames?: () => Promise<Record<string, string>>;
-  /** Polish names by place name, where they differ (e.g. Vienna -> Wiedeń). */
-  loadPolishNames?: () => Promise<Record<string, string>>;
-  /** English names by place name, for maps whose names are not English (e.g. München -> Munich). */
-  loadEnglishNames?: () => Promise<Record<string, string>>;
+  /** Place names per language where they differ (München -> Munich), from `names.<lang>.json`. */
+  loadNames?: () => Promise<PlaceNames>;
   /** Kilometres visible across the smaller side of the screen. Bigger regions want a bigger view. */
   viewKm: number;
   /** Lazily loaded so adding maps does not grow the initial bundle. */

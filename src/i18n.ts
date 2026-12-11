@@ -1002,44 +1002,35 @@ export function plural(base: 'placesFound' | 'found' | 'names', n: number): stri
 
 // ---------- Place names ----------
 
+/** Languages with their own place-name tables; Serbian is one (Cyrillic) table for both scripts. */
+export type NameLang = 'en' | 'nl' | 'de' | 'pl' | 'sr';
+/** A map's place names per language, by the name in the map data, where they differ. */
+export type PlaceNames = Partial<Record<NameLang, Record<string, string>>>;
+
 /**
  * How the current map's place names behave per language:
- * - 'sr-Latn': names are Serbian Latin (shown as-is, transliterated for Cyrillic);
- * - otherwise names are shown as-is, unless the table of the language (`serbian` in Cyrillic,
- *   `dutch`, `german`, `polish`, `english`) has another name.
+ * - 'sr-Latn': names are Serbian Latin (shown as-is, transliterated for Cyrillic; English table
+ *   first);
+ * - otherwise names are shown as-is, unless the table of the language (Serbian in Cyrillic) has
+ *   another name.
  */
 let nameScript: 'sr-Latn' | 'native' = 'native';
-let serbianNames: Record<string, string> = {};
-let dutchNames: Record<string, string> = {};
-let germanNames: Record<string, string> = {};
-let polishNames: Record<string, string> = {};
-let englishNames: Record<string, string> = {};
+let nameTables: PlaceNames = {};
 
-export function setPlaceNames(
-  script: 'sr-Latn' | 'native',
-  serbian: Record<string, string> = {},
-  dutch: Record<string, string> = {},
-  german: Record<string, string> = {},
-  polish: Record<string, string> = {},
-  english: Record<string, string> = {},
-) {
+export function setPlaceNames(script: 'sr-Latn' | 'native', tables: PlaceNames = {}) {
   nameScript = script;
-  serbianNames = serbian;
-  dutchNames = dutch;
-  germanNames = german;
-  polishNames = polish;
-  englishNames = english;
+  nameTables = tables;
 }
 
 export function placeName(name: string): string {
-  if (lang === 'en') return englishNames[name] ?? name;
+  if (lang === 'en') return nameTables.en?.[name] ?? name;
   if (nameScript === 'sr-Latn') return lang === 'sr-Cyrl' ? toCyrillic(name) : name;
-  if (lang === 'nl') return dutchNames[name] ?? name;
-  if (lang === 'de') return germanNames[name] ?? name;
-  if (lang === 'pl') return polishNames[name] ?? name;
-  const sr = serbianNames[name];
-  if (!sr) return name;
-  return lang === 'sr-Cyrl' ? sr : toLatin(sr);
+  if (lang === 'sr-Latn' || lang === 'sr-Cyrl') {
+    const sr = nameTables.sr?.[name];
+    if (!sr) return name;
+    return lang === 'sr-Cyrl' ? sr : toLatin(sr);
+  }
+  return nameTables[lang]?.[name] ?? name;
 }
 
 // ---------- Flags (SVG: flag emoji don't render on Windows) ----------
