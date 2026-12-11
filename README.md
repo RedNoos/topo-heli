@@ -52,8 +52,9 @@ around them.
 3. Add `src/maps/<id>/cities.json`: `{ name, lat, lon, pop, level? }`. Population decides which
    cities appear at which level; `level` puts a city in play from that level regardless of size
    (used for capitals).
-4. Register the map in [src/maps/index.ts](src/maps/index.ts) (`viewKm` sets the zoom level:
-   larger regions want a larger value).
+4. Register the map in [src/maps/index.ts](src/maps/index.ts) with `...files('<id>')`, which
+   finds its `geo.json`, `cities.json`, `physical.json` and `names.<lang>.json` (`viewKm` sets the
+   zoom level: larger regions want a larger value).
 
 ## Physical features
 
@@ -71,7 +72,7 @@ places, with 40 waters, mountains and areas: 100 names) and the translated names
 
 
 `npm run build:physical` queries OpenStreetMap (Overpass API) for the rivers, lakes and peaks
-listed in [scripts/build-physical.mjs](scripts/build-physical.mjs) and writes
+listed in [data/physical/](data/physical/) (built by [scripts/build-physical.mjs](scripts/build-physical.mjs)) and writes
 `src/maps/<id>/physical.json`. Each feature has a `level` that decides when it can be asked.
 
 ## Credits

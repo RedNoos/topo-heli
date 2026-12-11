@@ -34,7 +34,12 @@ prefix `topo-heli-test:`, no statistics, noindex and a TEST label. Locally: `npm
 
 ## Layout
 
-- `src/main.ts`: menu, HUD, end screens, options (stored in localStorage `topo-heli:*`, prefix from `src/env.ts`), stats.
+- `src/main.ts`: state machine (menu, playing, paused, over), HUD, controls, main loop; the game mode
+  (`GameMode`: free, list = Basislijst, discover) and the physical option.
+- `src/menu.ts`: the menu (map buttons, sub-map list, mode, options, how-to, best score, language picker).
+- `src/over.ts`: the end screens.
+- `src/storage.ts`: localStorage (`topo-heli:*`, prefix from `src/env.ts`): stored choices, best scores.
+- `src/flags.ts`: flags as inline SVG.
 - `src/game.ts`: game state, target picking (levels, "Alles vinden"/practice mode), found rules.
 - `src/targets.ts`: target kinds (city, mountain, lake, river, area, landmark) and distances.
 - `src/renderer.ts`: canvas drawing (map layers as Path2D in km coordinates, targets, minimap).
@@ -49,8 +54,9 @@ prefix `topo-heli-test:`, no statistics, noindex and a TEST label. Locally: `npm
 - `src/stats.ts`: GoatCounter events (production only).
 - `src/maps/index.ts`: map definitions (`MapDefinition` in `src/maps/types.ts`); province maps come
   from `src/maps/nl-provinces.json`, Serbian region maps from `src/maps/rs-regions.json`, German
-  ones from `src/maps/de-regions.json`. Maps with names in another language load per-language name
-  tables (`names.<lang>.json`; Europe's are hand-made, the others come from `data/*.json`).
+  ones from `src/maps/de-regions.json`. A map's files are found by `files(id)` (globs over
+  `src/maps/<id>/`); maps with names in another language get their per-language name tables
+  (`names.<lang>.json`) as `loadNames` (Europe's are hand-made, the others come from `data/*.json`).
 - Generated data (do not edit by hand): `src/maps/<id>/{geo,cities,physical}.json` (except
   `serbia/cities.json` and `europe/cities.json`, curated), `germany/names.*.json`, `nl-provinces.json`, `rs-regions.json`,
   `de-regions.json`.
@@ -87,8 +93,8 @@ rebuilds only the Serbian / German region files).
   `serbia/cities.json`; region physical data is cut from the country's.
 - `scripts/insets.mjs`: far-away islands (the Chathams) moved closer at build time; all three
   builds shift the raw source data, `geo.json` gets the frames (`insets`) the renderer draws.
-- `scripts/build-physical.mjs`: per-map config of rivers, lakes, mountains, `zones` (areas),
-  `landmarks`, `lines`, `waterAreas` and `core` (basislijst names). Europe is built from Natural
+- `scripts/build-physical.mjs` with its per-map configs in `data/physical/<map>.mjs`: rivers, lakes,
+  mountains, `zones` (areas), `landmarks`, `lines`, `waterAreas` and `core` (basislijst names). Europe is built from Natural
   Earth instead of Overpass (`naturalEarth: true`, `buildNaturalEarth`): countries from its
   `geo.json` (`countries[].a3`), seas, rivers, ranges and regions. mapshaper gotchas: a field
   called `name` clashes with its `name=` option; attribute-less output is a GeometryCollection.
