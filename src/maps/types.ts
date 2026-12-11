@@ -1,4 +1,5 @@
-import type { Flag, PlaceNames, StringKey } from '../i18n';
+import type { Flag } from '../flags';
+import type { PlaceNames, StringKey } from '../i18n';
 
 export type LonLat = [number, number];
 

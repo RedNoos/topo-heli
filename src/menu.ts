@@ -1,7 +1,8 @@
 import { CONFIG } from './config';
 import { $, clock } from './dom';
 import type { GameMode } from './game';
-import { flagSvg, getLang, LANGS, plural, setLang, t, tAll, type StringKey } from './i18n';
+import { flagSvg } from './flags';
+import { getLang, LANGS, plural, setLang, t, tAll, type StringKey } from './i18n';
 import { mapName, MAPS, topMap } from './maps';
 import type { MapData, MapDefinition } from './maps/types';
 import { track } from './stats';
