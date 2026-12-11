@@ -244,6 +244,8 @@ export class Renderer {
   private rotor = 0;
   /** Angle the main rotor turned since the last frame (rad), smeared out by fillBlades. */
   private rotorSweep = 0;
+  /** Smoothed frame time (s), so the rotor can turn slower when the browser draws few frames. */
+  private frameTime = 1 / 60;
   private time = 0;
   /** Screen space covered by HUD bars (px); the camera keeps the map clear of them. */
   private insets = { top: 0, bottom: 0 };
@@ -356,9 +358,14 @@ export class Renderer {
   render(dt: number, joystick: Joystick | null) {
     const { ctx, game } = this;
     this.time += dt;
-    this.rotor += dt * 28;
+    // Rotor: 28 rad/s, but never more than ~27° a frame (its step at 60 Hz). At 30 fps (battery
+    // saver) a faster rotor jumps over half the blade cross's 90° symmetry and seems to stand
+    // still or turn backwards; slower, it still reads as a spin.
+    if (dt > 0) this.frameTime += (dt - this.frameTime) * 0.05;
+    const rotorSpeed = Math.min(28, 0.47 / this.frameTime);
+    this.rotor += dt * rotorSpeed;
     // At most half the 90° symmetry of the blade cross, or the smear would look like a disc.
-    this.rotorSweep = Math.min(dt * 28, Math.PI / 4);
+    this.rotorSweep = Math.min(dt * rotorSpeed, Math.PI / 4);
 
     this.calmCamera(dt);
     this.clampCamera();
