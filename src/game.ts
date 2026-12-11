@@ -10,6 +10,13 @@ export interface Bounds {
   maxY: number;
 }
 
+/**
+ * 'free': against the clock, levels with more places; 'list' (Basislijst): only the listed
+ * targets (physical features included), each once, the clock counts up and the game ends when all
+ * are found; 'discover': no targets and no clock, names show up near the helicopter.
+ */
+export type GameMode = 'free' | 'list' | 'discover';
+
 export interface GameOptions {
   /** Add mountains, rivers and lakes as targets (maps with physical data only). */
   physical?: boolean;
@@ -21,15 +28,10 @@ export interface GameOptions {
   reveal?: number;
   /** Factor on the helicopter speed (see MapDefinition.speed). */
   speed?: number;
-  /**
-   * Basislijst mode: only the listed targets (physical features included), each once; the
-   * clock counts up and the game ends when all are found.
-   */
-  practice?: boolean;
+  /** Default 'free'. */
+  mode?: GameMode;
   /** Basislijst mode asks every target, not only the listed ones (maps without a list). */
-  practiceAll?: boolean;
-  /** Discover mode: no targets and no clock; names show up near the helicopter. */
-  discover?: boolean;
+  listAll?: boolean;
 }
 
 export interface Found {
@@ -69,8 +71,7 @@ export class Game {
   /** Undefined until start() (the menu shows an idle game). */
   target?: Target;
   over = false;
-  readonly practice: boolean;
-  readonly discover: boolean;
+  readonly mode: GameMode;
   /** Discover mode: places within CONFIG.discover.nameRadius, with their distance (km). */
   nearby: { target: Target; d: number }[] = [];
   /** Discover mode: the place the helicopter is over (shown in the target card). */
@@ -107,8 +108,7 @@ export class Game {
     this.distScale = viewKm / CONFIG.referenceViewKm;
     this.revealFactor = options.reveal ?? 1;
     this.speedFactor = options.speed ?? 1;
-    this.practice = !!options.practice;
-    this.discover = !!options.discover;
+    this.mode = options.mode ?? 'free';
     this.timeLeft = options.time?.start ?? CONFIG.startTime;
     this.levelBonus = options.time?.levelBonus ?? CONFIG.levelTimeBonus;
     const pool = options.pool;
@@ -121,7 +121,7 @@ export class Game {
     // Discover mode: the best-known places only, in the order "Against the clock" adds them
     // (landsdelen: those best known in their own province).
     const shown = this.discover ? cities.filter((c, i) => (c.rank ?? i) < CONFIG.discover.places) : cities;
-    this.targets = [...shown, ...physical].filter((t) => !this.practice || options.practiceAll || t.listed);
+    this.targets = [...shown, ...physical].filter((t) => !this.practice || options.listAll || t.listed);
     for (const t of this.targets) {
       // The anchor is the deepest point: its depth is half the country's width.
       if (t.sub === 'country' && edgeDistance(t, t) < CONFIG.smallCountryShare * CONFIG.catchRadius * this.distScale) this.small.add(t);
@@ -155,6 +155,14 @@ export class Game {
     const ys = cities.map((c) => c.y);
     this.heli.x = (Math.min(...xs) + Math.max(...xs)) / 2;
     this.heli.y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  }
+
+  /** Basislijst mode. */
+  get practice() {
+    return this.mode === 'list';
+  }
+  get discover() {
+    return this.mode === 'discover';
   }
 
   on(fn: (e: GameEvent) => void) {

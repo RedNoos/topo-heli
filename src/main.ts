@@ -5,7 +5,7 @@ import sleighBellsUrl from './assets/sleigh-bells.mp3';
 import { isSleighTime } from './sleigh';
 import { CONFIG } from './config';
 import { STORAGE_PREFIX } from './env';
-import { Game } from './game';
+import { Game, type GameMode } from './game';
 import { Input } from './input';
 import { MAPS } from './maps';
 import type { MapData, MapDefinition } from './maps/types';
@@ -63,12 +63,10 @@ let lastFrame = performance.now();
 let lastWholeSecond = 0;
 let wasVisible = false;
 let toastTimer = 0;
-/** "Mountains, rivers & lakes" option, remembered per map. */
+/** "Mountains, rivers & lakes" option: one choice for all maps (off on maps without them). */
 let physicalOn = false;
-/** Basislijst mode (Dutch maps): one choice for all maps, like the physical option. */
-let practiceOn = false;
-/** Discover mode: no targets, no clock; names show up while flying around. */
-let discoverOn = false;
+/** Game mode: one choice for all maps ('list' falls back to 'free' on maps without a list). */
+let mode: GameMode = 'free';
 /** Discover mode: the place shown in the target card. */
 let shownHover: Target | undefined;
 /** Discover mode: the names under the card, to redraw only when they change. */
@@ -99,16 +97,20 @@ const bestKey = (id: string) => `${STORAGE_PREFIX}best:${id}`;
 const bestTimeKey = (id: string) => `${STORAGE_PREFIX}besttime:${id}`;
 const readNumber = (key: string) => Number(read(key)) || 0;
 /** Score key for the current map + mode. */
-const scoreId = () => (discoverOn ? `${mapDef.id}+discover` : practiceOn ? `${mapDef.id}+list` : physicalOn ? `${mapDef.id}+physical` : mapDef.id);
+const scoreId = () => (mode !== 'free' ? `${mapDef.id}+${mode}` : physicalOn ? `${mapDef.id}+physical` : mapDef.id);
 
 /** The options (physical features, Basislijst mode) are one choice for all maps. */
 const OPTION_KEY = `${STORAGE_PREFIX}physical`;
+/** The mode is stored as two switches (as before the modes were one choice). */
 const PRACTICE_KEY = `${STORAGE_PREFIX}practice`;
 const DISCOVER_KEY = `${STORAGE_PREFIX}discover`;
 const loadOption = (key = OPTION_KEY) => read(key) === '1';
 const saveOption = (on: boolean, key = OPTION_KEY) => write(key, on ? '1' : '0');
+/** The stored mode, as far as the map offers it. */
+const loadMode = (def: MapDefinition): GameMode =>
+  loadOption(DISCOVER_KEY) ? 'discover' : def.practice && loadOption(PRACTICE_KEY) ? 'list' : 'free';
 /** Physical data is needed for the physical option and for the Basislijst mode (waters, areas). */
-const wantsPhysical = () => physicalOn || practiceOn;
+const wantsPhysical = () => physicalOn || mode === 'list';
 /** Number of names in the Basislijst mode for the loaded map. */
 function practiceCount() {
   if (!mapData) return 0;
@@ -273,34 +275,36 @@ function renderMapSelect() {
   // no physical switch then.
   ui.modeList.disabled = !mapDef.practice;
   ui.modeList.title = mapDef.practice ? '' : t('modeListUnavailable');
-  for (const [b, on] of [
-    [ui.modeFree, !practiceOn && !discoverOn],
-    [ui.modeList, practiceOn],
-    [ui.modeDiscover, discoverOn],
+  for (const [b, m] of [
+    [ui.modeFree, 'free'],
+    [ui.modeList, 'list'],
+    [ui.modeDiscover, 'discover'],
   ] as const) {
+    const on = m === mode;
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', String(on));
   }
   const n = practiceCount();
-  $('mode-desc').innerHTML = discoverOn ? t('modeDiscoverDesc') : !practiceOn ? t('modeFreeDesc') : practiceText('modeListDesc', 'modeListExtra', n);
-  $('howto-levels').hidden = practiceOn || discoverOn;
-  $('howto-flash').hidden = discoverOn;
-  $('howto-discover').hidden = !discoverOn;
-  $('btn-skip').textContent = t(practiceOn ? 'skipPractice' : 'skip');
+  $('mode-desc').innerHTML =
+    mode === 'discover' ? t('modeDiscoverDesc') : mode === 'list' ? practiceText('modeListDesc', 'modeListExtra', n) : t('modeFreeDesc');
+  $('howto-levels').hidden = mode !== 'free';
+  $('howto-flash').hidden = mode === 'discover';
+  $('howto-discover').hidden = mode !== 'discover';
+  $('btn-skip').textContent = t(mode === 'list' ? 'skipPractice' : 'skip');
   // Physical features: off for maps without them; always on (fixed) in "Find them all".
-  ui.physicalOption.disabled = !mapDef.loadPhysical || practiceOn;
-  ui.physicalOption.checked = !!mapDef.loadPhysical && (physicalOn || practiceOn);
+  ui.physicalOption.disabled = !mapDef.loadPhysical || mode === 'list';
+  ui.physicalOption.checked = !!mapDef.loadPhysical && wantsPhysical();
   // The Netherlands: "Waters" or "Waters & areas" instead of mountains, rivers & lakes.
   const kind = physicalKind();
   $('physical-label').innerHTML = t(`physicalOption${kind.suffix}`);
   $('howto-physical').innerHTML = kind.howto.map((k) => t(k)).join(' ');
-  $('howto-physical').hidden = !physicalOn && !(practiceOn && mapDef.loadPhysical);
-  if (discoverOn) {
+  $('howto-physical').hidden = !ui.physicalOption.checked;
+  if (mode === 'discover') {
     $('howto-practice').hidden = true;
     ui.best.innerHTML = '';
     return;
   }
-  if (practiceOn) {
+  if (mode === 'list') {
     $('howto-practice').innerHTML = practiceText('howtoPractice', 'practiceExtra', n);
     const best = readNumber(bestTimeKey(scoreId()));
     ui.best.innerHTML = best > 0 ? t('bestPractice', { map: mapName(mapDef), t: clock(best) }) : '';
@@ -316,8 +320,7 @@ async function selectMap(def: MapDefinition) {
   mapDef = def;
   mapData = null;
   physicalOn = !!def.loadPhysical && loadOption();
-  discoverOn = loadOption(DISCOVER_KEY);
-  practiceOn = !discoverOn && !!def.practice && loadOption(PRACTICE_KEY);
+  mode = loadMode(def);
   renderMapSelect();
   const withPhysical = wantsPhysical();
   const [data, physical, names] = await Promise.all([def.load(), withPhysical ? def.loadPhysical?.() : undefined, def.loadNames?.()]);
@@ -341,21 +344,21 @@ function newGame(start: boolean) {
     time: mapDef.time,
     reveal: mapDef.reveal,
     speed: mapDef.speed,
-    practice: practiceOn,
-    practiceAll: mapDef.practiceList === 'all',
-    discover: discoverOn,
+    mode,
+    listAll: mapDef.practiceList === 'all',
   });
   renderer = new Renderer(canvas, minimap, game, mapData.geo, mapDef.viewKm, physical);
   wasVisible = false;
   lastWholeSecond = Math.ceil(game.timeLeft);
   ui.toast.hidden = true;
   // Discover mode: only the card (when over a place); no clock, score or skipping.
-  ui.timer.hidden = ui.stats.hidden = ui.skip.hidden = discoverOn;
-  ui.targetLabel.hidden = discoverOn;
-  document.querySelector('.hud-top')!.classList.toggle('discover', discoverOn);
+  const discover = mode === 'discover';
+  ui.timer.hidden = ui.stats.hidden = ui.skip.hidden = discover;
+  ui.targetLabel.hidden = discover;
+  document.querySelector('.hud-top')!.classList.toggle('discover', discover);
   ui.targetHint.textContent = '';
-  ui.targetCard.style.visibility = discoverOn ? 'hidden' : '';
-  ui.targetHint.classList.toggle('also', discoverOn);
+  ui.targetCard.style.visibility = discover ? 'hidden' : '';
+  ui.targetHint.classList.toggle('also', discover);
   shownHover = undefined;
   shownAlso = '';
 
@@ -416,7 +419,7 @@ function setTargetLabel(target: Target) {
     tag.textContent = t(kindKey(target));
     ui.targetName.append(' ', tag);
   }
-  ui.progress.hidden = target.kind !== 'river' || discoverOn;
+  ui.progress.hidden = target.kind !== 'river' || mode === 'discover';
 }
 
 /** Discover mode: the place under the helicopter, and below it the other waters and areas there. */
@@ -638,12 +641,11 @@ $<HTMLSelectElement>('region').onchange = (e) => {
   const def = MAPS.find((m) => m.id === (e.target as HTMLSelectElement).value);
   if (def) void selectMap(def);
 };
-const setMode = (mode: 'free' | 'list' | 'discover') => {
-  if (practiceOn === (mode === 'list') && discoverOn === (mode === 'discover')) return;
-  practiceOn = mode === 'list';
-  discoverOn = mode === 'discover';
-  saveOption(practiceOn, PRACTICE_KEY);
-  saveOption(discoverOn, DISCOVER_KEY);
+const setMode = (next: GameMode) => {
+  if (next === mode) return;
+  mode = next;
+  saveOption(mode === 'list', PRACTICE_KEY);
+  saveOption(mode === 'discover', DISCOVER_KEY);
   void optionChanged();
 };
 ui.modeFree.onclick = () => setMode('free');
@@ -681,8 +683,8 @@ ui.mute.onclick = toggleMute;
 /** Feedback form, told which map and mode the player was on. */
 const feedback = (type: 'feedback' | 'map-request' = 'feedback') => {
   track(type);
-  const mode = discoverOn ? 'ontdekken' : practiceOn ? 'basislijst' : !physicalOn ? 'vrij' : physicalKind().feedback;
-  void openFeedback({ type, map: mapDef.id, mode, lang: getLang() });
+  const formMode = mode === 'discover' ? 'ontdekken' : mode === 'list' ? 'basislijst' : physicalOn ? physicalKind().feedback : 'vrij';
+  void openFeedback({ type, map: mapDef.id, mode: formMode, lang: getLang() });
 };
 $('btn-feedback').onclick = () => feedback();
 $('btn-feedback-over').onclick = $('btn-feedback').onclick;
