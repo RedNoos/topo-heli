@@ -1,7 +1,7 @@
 import provinces from './nl-provinces.json';
 import regions from './rs-regions.json';
 import germanRegions from './de-regions.json';
-import type { NameLang, PlaceNames, StringKey } from '../i18n';
+import { t, type NameLang, type PlaceNames, type StringKey } from '../i18n';
 import type { MapDefinition, MapData, PhysicalData } from './types';
 
 // Generated map files (scripts/build-map.mjs, build-places.mjs and build-physical.mjs), one folder
@@ -181,3 +181,8 @@ export const MAPS: MapDefinition[] = [
     physicalKind: 'all',
   })),
 ];
+
+/** The map's name in the current language. */
+export const mapName = (m: MapDefinition) => (m.nameKey ? t(m.nameKey) : (m.name ?? m.id));
+/** The top-level map a (sub-)map belongs to, e.g. the Netherlands for a province. */
+export const topMap = (m: MapDefinition) => MAPS.find((x) => x.id === m.parent) ?? m;

@@ -6,7 +6,7 @@
  * HTML tags and {placeholders} is never transliterated.
  */
 
-import { STORAGE_PREFIX } from './env';
+import { read, write } from './storage';
 
 export type Lang = 'en' | 'nl' | 'de' | 'pl' | 'sr-Latn' | 'sr-Cyrl';
 
@@ -922,17 +922,12 @@ export function toLatin(s: string): string {
 
 // ---------- State ----------
 
-const STORAGE_KEY = `${STORAGE_PREFIX}lang`;
 let lang: Lang = detect();
 const listeners: (() => void)[] = [];
 
 function detect(): Lang {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && LANGS.some((l) => l.id === saved)) return saved as Lang;
-  } catch {
-    /* no storage */
-  }
+  const saved = read('lang');
+  if (saved && LANGS.some((l) => l.id === saved)) return saved as Lang;
   return fromBrowser(navigator.languages?.length ? navigator.languages : [navigator.language]);
 }
 
@@ -956,11 +951,7 @@ export const getLang = () => lang;
 
 export function setLang(next: Lang) {
   lang = next;
-  try {
-    localStorage.setItem(STORAGE_KEY, next);
-  } catch {
-    /* not remembered */
-  }
+  write('lang', next);
   document.documentElement.lang = next;
   for (const fn of listeners) fn();
 }
