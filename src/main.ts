@@ -15,7 +15,7 @@ import { fillOver, translateOver } from './over';
 import { Renderer } from './renderer';
 import { initStats, track } from './stats';
 import { loadMode, loadPhysical, saveMode, savePhysical, scoreId as storedScoreId } from './storage';
-import { getLang, onLangChange, placeName, plural, setPlaceNames, t, type StringKey } from './i18n';
+import { getLang, htmlLang, onLangChange, placeName, plural, setPlaceNames, t, type StringKey } from './i18n';
 import type { Target } from './targets';
 
 const canvas = $<HTMLCanvasElement>('game');
@@ -474,7 +474,7 @@ function frame(now: number) {
 }
 
 initMenu({ selectMap: (m) => void selectMap(m), requestMap: () => feedback('map-request') });
-document.documentElement.lang = getLang();
+document.documentElement.lang = htmlLang();
 translateStatic();
 initStats();
 track(`language-on-load/${getLang()}`);

@@ -48,7 +48,7 @@ export async function launch() {
  * Opens the game with a clean state. `map`: a map id as in src/maps/index.ts, a whole country
  * ('netherlands', 'germany', 'finland', ..., 'usa', 'europe') or a province/region ('nl-utrecht',
  * 'rs-vojvodina', 'de-bayern'); `mode`: 'free' (default), 'physical' (waters/mountains on), 'list' (Alles vinden),
- * 'discover' or 'discover-physical'.
+ * 'discover' or 'discover-physical'; `lang`: a UI language, English as 'en' (British) or 'en-US'.
  * Collects page errors in `page.errors`.
  */
 export async function openGame(browser, { map = 'netherlands', mode = 'free', lang = 'nl', viewport = 'desktop' } = {}) {
@@ -56,10 +56,13 @@ export async function openGame(browser, { map = 'netherlands', mode = 'free', la
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   await page.setViewport(VIEWPORTS[viewport] ?? VIEWPORTS.desktop);
+  // English spelling: forced, since headless Chrome reports en-US (see usEnglishFromBrowser).
+  const url = `${URL}${URL.includes('?') ? '&' : '?'}en=${lang === 'en-US' ? 'us' : 'gb'}`;
+  if (lang === 'en-US') lang = 'en';
   try {
-    await page.goto(URL, { waitUntil: 'networkidle0' });
+    await page.goto(url, { waitUntil: 'networkidle0' });
   } catch {
-    throw new Error(`Cannot open ${URL}: is the dev server running (npm run dev:lan)?`);
+    throw new Error(`Cannot open ${url}: is the dev server running (npm run dev:lan)?`);
   }
   // Both storage prefixes (live and test build, see src/env.ts), so a `dev:test` server works too.
   await page.evaluate(

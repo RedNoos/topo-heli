@@ -197,6 +197,14 @@ const en = {
 
 export type StringKey = keyof typeof en;
 
+/**
+ * American English: only the texts whose spelling differs from `en` (British). Prefer wording
+ * that is the same in both; add a text here only when that would sound clumsy.
+ */
+const enUS: Partial<Record<StringKey, string>> = {
+  groupPractise: 'Practice again',
+};
+
 const nl: Record<StringKey, string> = {
   subtitle: 'Vlieg met je helikopter naar de juiste plek.',
   mapLabel: 'Kaart',
@@ -975,12 +983,29 @@ export function fromBrowser(prefs: readonly string[]): Lang {
   return 'en';
 }
 
+/**
+ * American spelling when the browser's first language is en-US; British otherwise (also when English
+ * is only the fallback). `?en=us` / `?en=gb` forces one.
+ */
+export function usEnglishFromBrowser(prefs: readonly string[], forced: string | null): boolean {
+  if (forced === 'us' || forced === 'gb') return forced === 'us';
+  return (prefs[0] || '').toLowerCase() === 'en-us';
+}
+
+const usEnglish = usEnglishFromBrowser(
+  navigator.languages?.length ? navigator.languages : [navigator.language],
+  new URLSearchParams(location.search).get('en'),
+);
+
 export const getLang = () => lang;
+
+/** The `<html lang>` value: English as en-GB or en-US. */
+export const htmlLang = () => (lang === 'en' ? (usEnglish ? 'en-US' : 'en-GB') : lang);
 
 export function setLang(next: Lang) {
   lang = next;
   write('lang', next);
-  document.documentElement.lang = next;
+  document.documentElement.lang = htmlLang();
   for (const fn of listeners) fn();
 }
 
@@ -990,14 +1015,19 @@ export function onLangChange(fn: () => void) {
 
 /** Translated string; {name} placeholders are filled from params (never transliterated). */
 export function t(key: StringKey, params: Record<string, string | number> = {}): string {
-  let s = lang === 'en' ? en[key] : lang === 'nl' ? nl[key] : lang === 'de' ? de[key] : lang === 'pl' ? pl[key] : srLatn[key];
+  let s = lang === 'en' ? enText(key) : lang === 'nl' ? nl[key] : lang === 'de' ? de[key] : lang === 'pl' ? pl[key] : srLatn[key];
   if (lang === 'sr-Cyrl') s = toCyrillic(s);
   return s.replace(/\{(\w+)\}/g, (m, p: string) => (p in params ? String(params[p]) : m));
 }
 
 /** A string (without params) in every UI language, e.g. to size a button for the longest. */
 export function tAll(key: StringKey): string[] {
-  return [en[key], nl[key], de[key], pl[key], srLatn[key], toCyrillic(srLatn[key])];
+  return [enText(key), nl[key], de[key], pl[key], srLatn[key], toCyrillic(srLatn[key])];
+}
+
+/** English text, American spelling where it differs and the browser asks for it. */
+function enText(key: StringKey): string {
+  return (usEnglish && enUS[key]) || en[key];
 }
 
 /**

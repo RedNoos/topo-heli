@@ -52,6 +52,9 @@ prefix `topo-heli-test:`, no statistics, noindex and a TEST label. Locally: `npm
 - `src/i18n.ts`: UI texts. `en` defines the keys; `nl`, `de`, `pl` and `srLatn` must have all of them.
   Serbian is written once in Latin and transliterated to Cyrillic (tags, `{params}` and `&entities;`
   are skipped, so pass untranslatable names such as *basislijst topografie* as a `{param}`).
+  English is British; `enUS` overrides the few texts spelled differently in American English,
+  used when the browser's first language is `en-US` (`?en=us` / `?en=gb` forces one). Prefer
+  wording that is the same in both.
 - `src/feedback.ts`: Tally feedback forms, one per language (script loaded on first click).
 - `src/stats.ts`: GoatCounter events (production only).
 - `src/maps/index.ts`: map definitions (`MapDefinition` in `src/maps/types.ts`); province maps come
@@ -110,7 +113,7 @@ rebuilds only the Serbian / German region files).
 - `npm run build` (tsc + vite) must pass.
 - `npm run playtest -- --map <id> --mode free|physical|list`: plays a map through by teleporting to
   each target; reports targets that cannot be found and page errors.
-- `npm run shots -- --map <id> --mode ... --lang nl|en|de|pl|sr-Latn|sr-Cyrl`: menu, game and end
+- `npm run shots -- --map <id> --mode ... --lang nl|en|en-US|de|pl|sr-Latn|sr-Cyrl`: menu, game and end
   screen on desktop and phone into `.shots/` (gitignored). Read the PNGs to check. Modes as for
   playtest plus `discover` / `discover-physical` (a `hover` shot instead of the end screen).
 - `npm run snapshot -- --out <file>`: the menu, HUD and end screen as text for maps × modes ×
