@@ -473,7 +473,8 @@ const naturalEarthOf = async (id, layer) => shiftGeoJSON(await naturalEarth(laye
  * A continent (Europe) or a country as big (the United States) from Natural Earth: OpenStreetMap
  * is far too detailed at that scale. Countries as drawn in geo.json; rivers and lakes by name
  * (a river's `within` box keeps only the lines wholly inside it); seas (`waterAreas`: marine
- * polygons, land cut out) and `zones` (see the config), cut to the map's land (`zonesOnHome`:
+ * polygons, land cut out) and `zones` (see the config: geography regions, countries, admin-1
+ * regions such as the US states), cut to the map's land (`zonesOnHome`:
  * only the playable country) and its projected rectangle; peaks at fixed coordinates.
  */
 async function buildNaturalEarth(id, cfg) {
@@ -527,6 +528,7 @@ async function buildNaturalEarth(id, cfg) {
 
   const regions = await naturalEarthOf(id, 'ne_10m_geography_regions_polys');
   const zoneLand = cfg.zonesOnHome ? fc(geo.home.map(featureOf)) : land;
+  const admin1 = await naturalEarthOf(id, 'ne_10m_admin_1_states_provinces');
   const units = await naturalEarth('ne_10m_admin_0_map_units');
   const countryShapes = (codes) => geo.countries.filter((c) => codes.includes(c.a3)).flatMap((c) => c.p).map(featureOf);
   const areas = [];
@@ -538,6 +540,8 @@ async function buildNaturalEarth(id, cfg) {
   for (const { level, item } of byLevel(cfg.zones)) {
     const shapes = item.region
       ? regions.features.filter((f) => f.properties.NAME === item.region)
+      : item.admin1
+        ? admin1.features.filter((f) => f.properties.adm0_a3 === item.admin1[0] && f.properties.name === item.admin1[1])
       : item.units
         ? units.features.filter((f) => item.units.includes(f.properties.GU_A3))
         : item.countries

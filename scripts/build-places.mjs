@@ -627,11 +627,18 @@ for (const c of usKept) {
   for (const lang of ['nl', 'de', 'pl']) if (tr[lang]) usTopoNames[lang][c.shown] = tr[lang] + code;
   if (tr.sr) usTopoNames.sr[c.shown] = toCyrillic(tr.sr) + code;
 }
-// The physical features (data/physical/usa-topo.mjs).
+// The physical features (data/physical/usa-topo.mjs) but the states.
 for (const [name, tr] of Object.entries(usTopo.names)) {
   if (usKept.some((c) => c.name === name)) continue;
   for (const lang of ['nl', 'de', 'pl']) if (tr[lang]) usTopoNames[lang][name] = tr[lang];
   if (tr.sr) usTopoNames.sr[name] = toCyrillic(tr.sr);
+}
+// The states, as on the states map ("California (CA)").
+for (const [name, tr] of Object.entries(usa.names)) {
+  if (!STATE_CODES[name]) continue;
+  const code = ` (${STATE_CODES[name]})`;
+  for (const lang of ['nl', 'de', 'pl']) if (tr[lang]) usTopoNames[lang][stateName(name)] = tr[lang] + code;
+  if (tr.sr) usTopoNames.sr[stateName(name)] = toCyrillic(tr.sr) + code;
 }
 const usTopoUntranslated = usTopoCities.filter((c) => !usTopoNames.sr[c.name]).map((c) => c.name);
 if (usTopoUntranslated.length) throw new Error(`United States (usa-topo): no Serbian name for ${usTopoUntranslated.join(', ')}`);

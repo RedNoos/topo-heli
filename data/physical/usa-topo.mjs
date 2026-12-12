@@ -5,6 +5,8 @@
 // polygons (`region`), peaks at their Natural Earth elevation points. Alaska and Hawaii are moved
 // into their insets (scripts/insets.mjs).
 
+import { STATE_ZONES } from './usa.mjs';
+
 export default {
   naturalEarth: true,
   // Ranges and regions are cut to the United States, not to Canada and Mexico around it.
@@ -71,7 +73,8 @@ export default {
     2: [['Mount St. Helens', { lat: 46.1912, lon: -122.1944, ele: 2549 }], ['Pikes Peak', { lat: 38.8405, lon: -105.0442, ele: 4302 }], ['Mauna Kea', { lat: 19.82, lon: -155.47, ele: 4205 }], ['Mount Elbert', { lat: 39.13, lon: -106.45, ele: 4402 }]],
     3: [['Mount Hood', { lat: 45.38, lon: -121.7, ele: 3426 }], ['Mount Shasta', { lat: 41.41, lon: -122.2, ele: 4322 }], ['Grand Teton', { lat: 43.76, lon: -110.8, ele: 4199 }], ['Mount Washington', { lat: 44.27, lon: -71.31, ele: 1917 }], ['Mount Mitchell', { lat: 35.76, lon: -82.27, ele: 2037 }]],
   },
-  // Natural Earth geography regions (`region`: its NAME).
+  // Natural Earth geography regions (`region`: its NAME) and the states (`admin1`, Natural Earth
+  // admin-1 regions; not in Find them all).
   zones: {
     1: [
       { name: 'Rocky Mountains', type: 'range', region: 'ROCKY MOUNTAINS' },
@@ -87,6 +90,8 @@ export default {
       { name: 'Sonoran Desert', type: 'region', region: 'SONORAN DESERT' },
       { name: 'Long Island', type: 'island', region: 'Long I.' },
       { name: 'Central Valley', type: 'region', region: 'Central Valley' },
+      // The states one level later than on the states map: this map starts with the landscapes.
+      ...STATE_ZONES[1],
     ],
     3: [
       { name: 'Coast Ranges', type: 'range', region: 'COAST RANGES' },
@@ -95,6 +100,8 @@ export default {
       { name: 'Adirondack Mountains', type: 'range', region: 'Adirondack Mts.' },
       { name: 'Chihuahuan Desert', type: 'region', region: 'CHIHUAHUAN DESERT' },
       { name: 'Mississippi Delta', type: 'region', region: 'Mississippi Delta' },
+      ...STATE_ZONES[2],
+      ...STATE_ZONES[3],
     ],
   },
   // Find them all: with the 60 listed places in data/usa-topo.json, 100 names.
