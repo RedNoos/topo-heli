@@ -127,7 +127,10 @@ export const MAPS: MapDefinition[] = [
     nameKey: 'mapUsa',
     // English names, translated where a language has its own (California: Kalifornien).
     placeNames: 'native',
-    viewKm: 1000,
+    viewKm: 1200,
+    // 6200 km wide with the insets: zoomed out a bit and a faster helicopter, so a flight to the
+    // next target takes about as long as on Europe (~4 s at full speed).
+    speed: 1.5,
     ...files('usa'),
     // Only the 50 states and their capitals (plus Washington, D.C.): the states are in every game.
     physicalAlways: true,
