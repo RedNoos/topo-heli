@@ -10,6 +10,9 @@ export interface Bounds {
   maxY: number;
 }
 
+/** Areas that are administrative units: in Discover mode, after the landscapes in them. */
+const ADMIN_AREAS = new Set<Target['sub']>(['province', 'voivodeship', 'state', 'us-state']);
+
 /**
  * 'free': against the clock, levels with more places; 'list' (Basislijst): only the listed
  * targets (physical features included), each once, the clock counts up and the game ends when all
@@ -397,7 +400,9 @@ export class Game {
     // Same distances as finding a target, but wide waters (seas, IJsselmeer) only when over them:
     // a town on the coast would lose to the sea. Over a lake's water the lake goes first (also
     // when a town on its shore is close); near a narrow lake, the lake and the dots by distance;
-    // then rivers and areas. Overlapping lakes or areas (an island in its province): the smallest first.
+    // then rivers and areas, landscapes (ranges, regions, islands) before the provinces and states
+    // they lie in (the Rocky Mountains, not Montana). Overlapping lakes or areas of the same rank
+    // (an island in its province, a province in a range): the smallest first.
     const catchKm = CONFIG.catchRadius * this.distScale;
     const over = ({ target: t, d }: { target: Target; d: number }) =>
       t.kind === 'river'
@@ -406,7 +411,7 @@ export class Game {
           ? d === 0
           : d <= catchKm * (t.kind === 'mountain' ? CONFIG.mountainCatchFactor : 1);
     const rank = ({ target: t, d }: { target: Target; d: number }) =>
-      t.kind === 'lake' ? (d === 0 ? 0 : 1) : t.kind === 'river' ? 2 : t.kind === 'area' ? 3 : 1;
+      t.kind === 'lake' ? (d === 0 ? 0 : 1) : t.kind === 'river' ? 2 : t.kind === 'area' ? (ADMIN_AREAS.has(t.sub!) ? 4 : 3) : 1;
     const size = (t: Target) => this.sizes.get(t) ?? 0;
     const hits = this.nearby.filter(over).sort((a, b) => rank(a) - rank(b) || a.d - b.d || size(a.target) - size(b.target));
     this.hovered = hits[0]?.target;
