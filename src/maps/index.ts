@@ -129,8 +129,8 @@ export const MAPS: MapDefinition[] = [
     placeNames: 'native',
     viewKm: 1200,
     // 6200 km wide with the insets: zoomed out a bit and a faster helicopter, so a flight to the
-    // next target takes about as long as on Europe (~4 s at full speed).
-    speed: 1.5,
+    // next target takes about as long as on Europe (~4.5 s at full speed).
+    speed: 1.3,
     ...files('usa'),
     // Only the 50 states and their capitals (plus Washington, D.C.): the states are in every game.
     physicalAlways: true,
