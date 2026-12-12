@@ -4,7 +4,8 @@ Browser topography game: fly a helicopter to named places on a map. Vite 6 + Typ
 no framework. Maps: Serbia (Kosovo as part of Serbia; whole country + 6 region maps), the Netherlands
 (whole country + 4 landsdeel maps (Noord, Oost, West, Zuid) + 12 province maps), Germany (whole country + 13 region maps: the Länder, city states
 inside the Land around them), Finland (whole country only; Lambert projection), New Zealand (whole country only; the
-Chatham Islands as an inset), Poland (whole country only) and Europe (with countries, seas and ranges
+Chatham Islands as an inset), Poland (whole country only), the United States (whole country only: the 50
+states and their capitals plus Washington, D.C.; Alaska and Hawaii as insets) and Europe (with countries, seas and ranges
 as targets; Basislijst mode = the SLO basislijst topografie of Europe). UI in English, Dutch, German, Polish, Serbian Latin and
 Serbian Cyrillic.
 
@@ -83,6 +84,9 @@ rebuilds only the Serbian / German region files).
     left out and translations; Serbian names of Māori places are transcribed (`maoriToSerbian`).
   - `poland.json`: the 60 listed Polish places (with 40 physical `core` names: 100; no official
     list exists) and translations; other Serbian names are transcribed (`polishToSerbian`).
+  - `usa.json`: Serbian names (and Dutch, German, Polish where they differ) of the US states and
+    capitals; the capitals come from Natural Earth, the states (`zones` in `data/physical/usa.mjs`)
+    from its admin-1 regions. The states are in every game (`physicalAlways`), no physical option.
   - `germany.json`: the 60 listed German places ("Find them all", with 40 physical `core` names
     in build-physical: 100), OSM name fixes, and English/Dutch/Serbian (Latin) names; other Serbian
     names come from OSM `name:sr` or are transcribed (`germanToSerbian`).
@@ -92,8 +96,9 @@ rebuilds only the Serbian / German region files).
   the Serbian regions (`SERBIA_REGIONS`: districts, capital, name key) and the German ones
   (`GERMANY_REGIONS`: Länder, capital, name key). Serbian region places are split from
   `serbia/cities.json`; region physical data is cut from the country's.
-- `scripts/insets.mjs`: far-away islands (the Chathams) moved closer at build time; all three
-  builds shift the raw source data, `geo.json` gets the frames (`insets`) the renderer draws.
+- `scripts/insets.mjs`: far-away parts moved closer at build time: shifted (the Chathams) or
+  re-projected and scaled (Alaska at 0.4×, Hawaii); all three builds move the raw source data,
+  `geo.json` gets the frames (`insets`) the renderer draws.
 - `scripts/build-physical.mjs` with its per-map configs in `data/physical/<map>.mjs`: rivers, lakes,
   mountains, `zones` (areas), `landmarks`, `lines`, `waterAreas` and `core` (basislijst names). Europe is built from Natural
   Earth instead of Overpass (`naturalEarth: true`, `buildNaturalEarth`): countries from its

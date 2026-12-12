@@ -122,6 +122,21 @@ export const MAPS: MapDefinition[] = [
     practiceList: 'selection',
   },
   {
+    id: 'usa',
+    flag: 'us',
+    nameKey: 'mapUsa',
+    // English names, translated where a language has its own (California: Kalifornien).
+    placeNames: 'native',
+    viewKm: 1000,
+    ...files('usa'),
+    // Only the 50 states and their capitals (plus Washington, D.C.): the states are in every game.
+    physicalAlways: true,
+    // 12 capitals at level 1, all 51 from level 4 on (the states enter by their own level).
+    pool: { first: 12, step: 13 },
+    practice: true,
+    practiceList: 'states',
+  },
+  {
     id: 'europe',
     flag: 'eu',
     nameKey: 'mapEurope',

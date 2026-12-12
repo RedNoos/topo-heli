@@ -143,6 +143,8 @@ export const SERBIAN_FEATURE_NAMES = {
   'new-zealand': { transcribe: maoriToSerbian, only: isMaori, locale: 'en' },
   poland: { transcribe: polishToSerbian, locale: 'pl' },
   germany: { transcribe: germanToSerbian, digraphs: false, locale: 'de' },
+  // Every US name has its Serbian name in data/usa.json: nothing to transcribe.
+  usa: { transcribe: (name) => name, only: () => false, locale: 'en' },
 };
 
 /** Adds the transcribed names of the features in `physical` to `names`; returns the names still missing. */

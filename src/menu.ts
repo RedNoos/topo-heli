@@ -16,8 +16,11 @@ export interface MenuState {
   physical: boolean;
 }
 
-/** Physical data is needed for the physical option and for the Basislijst mode (waters, areas). */
-export const wantsPhysical = (s: Pick<MenuState, 'mode' | 'physical'>) => s.physical || s.mode === 'list';
+/**
+ * Physical data is needed for the physical option, for the Basislijst mode (waters, areas) and on
+ * maps where it is part of every game (the US states).
+ */
+export const wantsPhysical = (s: Pick<MenuState, 'map' | 'mode' | 'physical'>) => s.physical || s.mode === 'list' || !!s.map.physicalAlways;
 
 /**
  * Per kind of physical features (MapDefinition.physicalKind; the Netherlands: waters, areas):
@@ -45,6 +48,7 @@ function practiceText(map: MapDefinition, key: 'modeListDesc' | 'howtoPractice',
   if (!n) return '';
   if (map.practiceList === 'all') return t(`${key}All`, { n });
   if (map.practiceList === 'selection') return t(`${key}Selection`, { n });
+  if (map.practiceList === 'states') return t(`${key}States`, { n });
   const list = '<i>basislijst topografie</i>';
   return t(key, { n, names: plural('names', n), list, extra: map.parent ? t(extra) : '' });
 }
@@ -175,15 +179,16 @@ export function renderMenu(s: MenuState) {
   $('howto-flash').hidden = mode === 'discover';
   $('howto-discover').hidden = mode !== 'discover';
   $('btn-skip').textContent = t(mode === 'list' ? 'skipPractice' : 'skip');
-  // Physical features: off for maps without them; always on (fixed) in "Find them all".
+  // Physical features: off for maps without them; always on (fixed) in "Find them all"; off
+  // where they are part of every game (the US states, explained in the how-to instead).
   const option = $<HTMLInputElement>('opt-physical');
-  option.disabled = !map.loadPhysical || mode === 'list';
-  option.checked = !!map.loadPhysical && wantsPhysical(s);
+  option.disabled = !map.loadPhysical || mode === 'list' || !!map.physicalAlways;
+  option.checked = !!map.loadPhysical && !map.physicalAlways && wantsPhysical(s);
   // The Netherlands: "Waters" or "Waters & areas" instead of mountains, rivers & lakes.
   const kind = physicalKind(map);
   $('physical-label').innerHTML = t(`physicalOption${kind.suffix}`);
-  $('howto-physical').innerHTML = kind.howto.map((k) => t(k)).join(' ');
-  $('howto-physical').hidden = !option.checked;
+  $('howto-physical').innerHTML = map.physicalAlways ? t('howtoStates') : kind.howto.map((k) => t(k)).join(' ');
+  $('howto-physical').hidden = !option.checked && !(map.physicalAlways && mode !== 'discover');
   $('howto-practice').hidden = mode !== 'list';
   if (mode === 'list') $('howto-practice').innerHTML = practiceText(map, 'howtoPractice', 'practiceExtra', n);
   const id = scoreId(map, mode, s.physical);

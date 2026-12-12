@@ -20,6 +20,7 @@ import newZealand from '../data/physical/new-zealand.mjs';
 import poland from '../data/physical/poland.mjs';
 import netherlands from '../data/physical/netherlands.mjs';
 import europe from '../data/physical/europe.mjs';
+import usa from '../data/physical/usa.mjs';
 
 /** Province maps: rivers with less than this inside the province are not asked. */
 const MIN_PROVINCE_RIVER_KM = 8;
@@ -40,7 +41,7 @@ const MOUNTAIN_INSIDE_KM = 4;
 // ['Range', { lat, lon, ele }] where OSM has no usable peak tag (coordinates taken from OSM
 // nodes for that summit/range).
 // The per-map configs are in data/physical/<map>.mjs.
-const PHYSICAL = { serbia, germany, finland, 'new-zealand': newZealand, poland, netherlands, europe };
+const PHYSICAL = { serbia, germany, finland, 'new-zealand': newZealand, poland, netherlands, europe, usa };
 
 // ---------- helpers ----------
 
@@ -372,7 +373,7 @@ async function buildAreas(id, cfg) {
       continue;
     }
     const polys = polygonsOf(await mapshaperRun(
-      '-i area.json -dissolve -clip land.json -simplify interval=250 keep-shapes -filter-slivers',
+      `-i area.json -dissolve -clip land.json -simplify interval=${cfg.areaInterval ?? 250} keep-shapes -filter-slivers`,
       { 'area.json': { type: 'FeatureCollection', features: shapes.map((f) => ({ ...f, properties: {} })) }, 'land.json': landFc },
     ));
     if (!polys.length) {
@@ -664,7 +665,7 @@ async function buildDerived(id, fromId) {
     return grid.filter((p) => a.rings.some((r) => insideRing(p, r)));
   };
   const areas = (from.areas ?? []).filter((a) => {
-    if (a.type === 'province' || a.type === 'state' || a.type === 'voivodeship') return false;
+    if (a.type === 'province' || a.type === 'state' || a.type === 'us-state' || a.type === 'voivodeship') return false;
     const pts = interior(a);
     return pts.length > 0 && pts.filter(inHome).length >= 0.5 * pts.length;
   });

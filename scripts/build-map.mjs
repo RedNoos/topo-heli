@@ -9,7 +9,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { PROVINCES, NL_REGIONS, SERBIA_REGIONS, GERMANY_REGIONS } from './provinces.mjs';
-import { INSETS, shiftGeoJSON, insetFrames } from './insets.mjs';
+import { INSETS, USA_LAEA, shiftGeoJSON, insetFrames } from './insets.mjs';
 import { ROOT, NZ_BBOX, CBS_COUNTRY_INTERVAL, cbsLandFile, cachedJson, mapshaperRun, insideRing } from './lib.mjs';
 
 const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson';
@@ -86,6 +86,23 @@ const MAPS = {
     // Districts are the voivodeships.
     districtOf: (p) => p.name,
     simplify: '45%',
+  },
+  usa: {
+    home: ['USA'],
+    // Lower 48 with Alaska and Hawaii moved in as insets (scripts/insets.mjs), south of the
+    // Canadian border and north of central Mexico.
+    bbox: [-140, 15, -60, 53],
+    // Equal-area around the middle of the lower 48 (like the US National Atlas); the rectangle
+    // holds the insets in the Pacific in the south-west.
+    projection: { type: 'laea', ...USA_LAEA, rect: [-3760, -1620, 2340, 1600] },
+    // Districts are the states (and the District of Columbia).
+    districtOf: (p) => p.name,
+    simplify: 'interval=2000',
+    minIslandKm2: 20,
+    riverMaxRank: 6,
+    lakeMaxRank: 6,
+    europeanRivers: false,
+    insets: INSETS.usa,
   },
   netherlands: {
     // Land and province borders from CBS (see cbsLand); province borders drawn as districts.
@@ -386,6 +403,16 @@ async function buildMap(id, cfg) {
 
   const riverSplit = await splitByHome(riverFeatures, home);
   const lakeSplit = await splitByHome(lakeFeatures, home);
+  const frames = cfg.insets ? insetFrames(cfg.insets, await source(cfg.countries ?? SOURCES.countries)) : [];
+  // Re-projected insets (Alaska) only move their own country's land: the water of the
+  // neighbour that came along (Yukon) would lie in the sea there.
+  const rings = frames.filter((f) => f.ring).map((f) => f.ring);
+  if (rings.length) {
+    const points = (c) => (typeof c[0] === 'number' ? [c] : c.flatMap(points));
+    const inFrame = (f) => points(f.geometry?.coordinates ?? []).some((p) => rings.some((r) => insideRing(p, r)));
+    riverSplit.outside.features = (riverSplit.outside.features ?? []).filter((f) => !inFrame(f));
+    lakeSplit.outside.features = (lakeSplit.outside.features ?? []).filter((f) => !inFrame(f));
+  }
   if (cfg.cbs) {
     // CBS land already leaves out lakes that lie outside it (IJsselmeer…); keep only lakes that
     // lie (almost) wholly inside the land, not the slivers of outside lakes along the shore.
@@ -425,7 +452,7 @@ async function buildMap(id, cfg) {
     // CBS maps: the land shape already leaves out the big lakes (IJsselmeer…); Natural Earth's
     // coarser version on top would only blur the shoreline. Lakes inside the land stay.
     lakesOutside: cfg.cbs ? [] : parts(lakeSplit.outside),
-    ...(cfg.insets ? { insets: insetFrames(cfg.insets) } : {}),
+    ...(cfg.insets ? { insets: frames } : {}),
   };
   if (cfg.colorCountries) {
     const features = homeCountries.features;

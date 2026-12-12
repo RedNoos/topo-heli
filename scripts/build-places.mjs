@@ -17,15 +17,17 @@
 // into their inset, see scripts/insets.mjs), translations in src/maps/new-zealand/names.*.json.
 // Poland: towns and cities from OpenStreetMap into src/maps/poland/, with the translations in
 // src/maps/poland/names.{en,nl,de,sr}.json.
+// United States: the state capitals and Washington, D.C. from Natural Earth into src/maps/usa/
+// (Juneau and Honolulu moved into their insets), translations in src/maps/usa/names.*.json.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 import { PROVINCES, NL_REGIONS, SERBIA_REGIONS, GERMANY_REGIONS } from './provinces.mjs';
 import { toCyrillic, latinLeft, osmSerbian, addFeatureNames, SERBIAN_FEATURE_NAMES, finnishToSerbian, isMaori, maoriToSerbian, polishToSerbian, germanToSerbian } from './serbian.mjs';
-import { INSETS, shiftOsm } from './insets.mjs';
+import { INSETS, shiftOsm, shiftPoint } from './insets.mjs';
 import { overpass } from './overpass.mjs';
-import { ROOT, NZ_BBOX, cachedDownload, insideRing } from './lib.mjs';
+import { ROOT, NZ_BBOX, cachedDownload, cachedJson, insideRing } from './lib.mjs';
 
 const MIN_POP = 2000;
 /** In the whole-country map the added places only come up from this level on. */
@@ -512,3 +514,36 @@ for (const [name, tr] of Object.entries(poland.names)) {
 }
 await writeNames('poland', plNames);
 console.log(`  names: ${Object.keys(plNames.en).length} en, ${Object.keys(plNames.nl).length} nl, ${Object.keys(plNames.de).length} de, ${Object.keys(plNames.sr).length} sr`);
+
+// ---------- United States ----------
+
+/** Capitals in play at level 1 (default pool: by population), whatever their size. */
+const US_LEVEL_1 = ['Washington, D.C.'];
+
+const usa = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'usa.json'), 'utf8'));
+const usPlaces = await cachedJson('ne_10m_populated_places.geojson', 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places.geojson');
+console.log('Building US capitals');
+const usCities = usPlaces.features
+  .filter((f) => f.properties.ADM0_A3 === 'USA' && ['Admin-1 capital', 'Admin-0 capital'].includes(f.properties.FEATURECLA))
+  .map((f) => {
+    const p = f.properties;
+    const name = usa.rename[p.NAME] ?? p.NAME;
+    const [lon, lat] = shiftPoint(INSETS.usa, ...f.geometry.coordinates);
+    // POP_MAX: the metro area, which says best how well-known a capital is.
+    return { name, lat: round4(lat), lon: round4(lon), pop: p.POP_MAX, listed: true, ...(US_LEVEL_1.includes(name) ? { level: 1 } : {}) };
+  })
+  .sort((a, b) => b.pop - a.pop);
+if (usCities.length !== 51) throw new Error(`United States: ${usCities.length} capitals instead of 51`);
+await fs.writeFile(path.join(ROOT, 'src', 'maps', 'usa', 'cities.json'), '[\n' + usCities.map((c) => JSON.stringify(c)).join(',\n') + '\n]\n');
+console.log(`  United States ${usCities.length} capitals`);
+
+// Translations: curated (data/usa.json), for the capitals and the states (Serbian for all).
+const usNames = { nl: {}, de: {}, pl: {}, sr: {} };
+for (const [name, tr] of Object.entries(usa.names)) {
+  for (const lang of ['nl', 'de', 'pl']) if (tr[lang]) usNames[lang][name] = tr[lang];
+  if (tr.sr) usNames.sr[name] = toCyrillic(tr.sr);
+}
+const usUntranslated = usCities.filter((c) => !usNames.sr[c.name]).map((c) => c.name);
+if (usUntranslated.length) throw new Error(`United States: no Serbian name for ${usUntranslated.join(', ')}`);
+await writeNames('usa', usNames);
+console.log(`  names: ${Object.keys(usNames.nl).length} nl, ${Object.keys(usNames.de).length} de, ${Object.keys(usNames.pl).length} pl, ${Object.keys(usNames.sr).length} sr`);

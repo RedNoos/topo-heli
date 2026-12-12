@@ -75,7 +75,7 @@ let shownAlso = '';
 /** Score key for the current map + mode. */
 const scoreId = () => storedScoreId(mapDef, mode, physicalOn);
 /** Physical data is needed for the physical option and for the Basislijst mode. */
-const wantsPhysical = () => menuWantsPhysical({ mode, physical: physicalOn });
+const wantsPhysical = () => menuWantsPhysical({ map: mapDef, mode, physical: physicalOn });
 const renderMapSelect = () => renderMenu({ map: mapDef, data: mapData, mode, physical: physicalOn });
 
 // ---------- Screens ----------
@@ -107,7 +107,7 @@ function updateInsets() {
 async function selectMap(def: MapDefinition) {
   mapDef = def;
   mapData = null;
-  physicalOn = !!def.loadPhysical && loadPhysical();
+  physicalOn = !!def.loadPhysical && !def.physicalAlways && loadPhysical();
   mode = loadMode(def);
   renderMapSelect();
   const withPhysical = wantsPhysical();
@@ -188,7 +188,7 @@ function newGame(start: boolean) {
 }
 
 /** Texts per kind of target; subkinds (canal, sea, province, ...) have their own words. */
-const SUB = { canal: 'Canal', dike: 'Dike', water: 'Water', province: 'Province', voivodeship: 'Voivodeship', state: 'State', region: 'Region', island: 'Island', country: 'Country', range: 'Range', airport: 'Airport', historic: 'Historic' } as const;
+const SUB = { canal: 'Canal', dike: 'Dike', water: 'Water', province: 'Province', voivodeship: 'Voivodeship', state: 'State', 'us-state': 'UsState', region: 'Region', island: 'Island', country: 'Country', range: 'Range', airport: 'Airport', historic: 'Historic' } as const;
 const KIND = { city: 'City', river: 'River', lake: 'Lake', mountain: 'Mountain', area: 'Area', landmark: 'Airport' } as const;
 const word = (t: Target) => (t.sub ? SUB[t.sub] : KIND[t.kind]);
 const flyToKey = (t: Target): StringKey => (t.kind === 'city' ? 'flyTo' : `flyTo${word(t)}`) as StringKey;

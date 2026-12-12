@@ -25,8 +25,11 @@ export interface GeoData {
   countries?: { c: number; a3: string; p: LonLat[][][] }[];
   /** Borders between the countries above. */
   borders?: LonLat[][];
-  /** Far-away islands moved closer at build time (scripts/insets.mjs): frames to draw, lon/lat box. */
-  insets?: { name: string; box: [number, number, number, number] }[];
+  /**
+   * Far-away parts moved closer at build time (scripts/insets.mjs): frames to draw, as a lon/lat
+   * box (drawn along meridians and parallels) or a ring (a rectangle in the map's projection).
+   */
+  insets?: { name: string; box?: [number, number, number, number]; ring?: LonLat[] }[];
 }
 
 export interface City {
@@ -58,8 +61,8 @@ export interface PhysicalData {
   lakes: { name: string; level: number; type?: 'water'; core?: boolean; rings: LonLat[][]; holes?: LonLat[][] }[];
   /** Located at the range's main peak. */
   mountains: { name: string; level: number; core?: boolean; lat: number; lon: number; ele: number | null }[];
-  /** Regions found by flying into them (provinces, German states, Finnish regions, islands, Veluwe, countries, mountain ranges, ...). */
-  areas?: { name: string; level: number; type?: 'province' | 'voivodeship' | 'state' | 'region' | 'island' | 'country' | 'range'; core?: boolean; rings: LonLat[][]; holes?: LonLat[][] }[];
+  /** Regions found by flying into them (provinces, German and US states, Finnish regions, islands, Veluwe, countries, mountain ranges, ...). */
+  areas?: { name: string; level: number; type?: 'province' | 'voivodeship' | 'state' | 'us-state' | 'region' | 'island' | 'country' | 'range'; core?: boolean; rings: LonLat[][]; holes?: LonLat[][] }[];
   /** Point features other than mountains (Schiphol, Waitangi Treaty Grounds). */
   landmarks?: { name: string; level: number; type: 'airport' | 'historic'; core?: boolean; lat: number; lon: number }[];
   /**
@@ -95,9 +98,10 @@ export interface MapDefinition {
   practice?: boolean;
   /**
    * Which names the Basislijst mode asks: the basislijst (default), 'selection' = a list of our own
-   * (whole Serbia), 'all' = every place and physical feature of the map (Serbian regions).
+   * (whole Serbia), 'all' = every place and physical feature of the map (Serbian regions),
+   * 'states' = every state and capital (the United States; all of them listed / core).
    */
-  practiceList?: 'basislijst' | 'selection' | 'all';
+  practiceList?: 'basislijst' | 'selection' | 'all' | 'states';
   /** Factor on the helicopter speed, for long maps (Finland) whose zoom should stay. Default 1. */
   speed?: number;
   /** Factor on CONFIG.revealRadius: < 1 shows targets later (dense province maps). Default 1. */
@@ -123,4 +127,9 @@ export interface MapDefinition {
    * mountains, rivers & lakes.
    */
   physicalKind?: 'waters' | 'watersAreas' | 'all';
+  /**
+   * The physical data is part of every game, not an option (the US states): always loaded, the
+   * option stays off and disabled.
+   */
+  physicalAlways?: boolean;
 }

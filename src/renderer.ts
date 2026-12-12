@@ -199,7 +199,9 @@ function buildLayers(geo: GeoData, proj: Projection, physical?: PhysicalData): L
     borders: lines(geo.borders ?? []),
     // Edges sampled along the box, so the frame follows the projection.
     insets: polygons(
-      (geo.insets ?? []).map(({ box: [w, s, e, n] }) => {
+      (geo.insets ?? []).map(({ box, ring }) => {
+        if (ring) return [ring];
+        const [w, s, e, n] = box!;
         const steps = Array.from({ length: 9 }, (_, i) => i / 8);
         return [[...steps.map((f): [number, number] => [w + f * (e - w), n]), ...steps.map((f): [number, number] => [e - f * (e - w), s])]];
       }),
