@@ -24,6 +24,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 import { PROVINCES, NL_REGIONS, SERBIA_REGIONS, GERMANY_REGIONS } from './provinces.mjs';
+import { STATE_CODES, stateName } from '../data/physical/usa.mjs';
 import { toCyrillic, latinLeft, osmSerbian, addFeatureNames, SERBIAN_FEATURE_NAMES, finnishToSerbian, isMaori, maoriToSerbian, polishToSerbian, germanToSerbian } from './serbian.mjs';
 import { INSETS, shiftOsm, shiftPoint } from './insets.mjs';
 import { overpass } from './overpass.mjs';
@@ -539,9 +540,12 @@ console.log(`  United States ${usCities.length} capitals`);
 
 // Translations: curated (data/usa.json), for the capitals and the states (Serbian for all).
 const usNames = { nl: {}, de: {}, pl: {}, sr: {} };
+// The states are shown with their code ("California (CA)", data/physical/usa.mjs): so are their translations.
 for (const [name, tr] of Object.entries(usa.names)) {
-  for (const lang of ['nl', 'de', 'pl']) if (tr[lang]) usNames[lang][name] = tr[lang];
-  if (tr.sr) usNames.sr[name] = toCyrillic(tr.sr);
+  const code = STATE_CODES[name] ? ` (${STATE_CODES[name]})` : '';
+  const key = code ? stateName(name) : name;
+  for (const lang of ['nl', 'de', 'pl']) if (tr[lang]) usNames[lang][key] = tr[lang] + code;
+  if (tr.sr) usNames.sr[key] = toCyrillic(tr.sr) + code;
 }
 const usUntranslated = usCities.filter((c) => !usNames.sr[c.name]).map((c) => c.name);
 if (usUntranslated.length) throw new Error(`United States: no Serbian name for ${usUntranslated.join(', ')}`);
