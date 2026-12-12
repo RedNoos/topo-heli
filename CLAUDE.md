@@ -4,8 +4,9 @@ Browser topography game: fly a helicopter to named places on a map. Vite 6 + Typ
 no framework. Maps: Serbia (Kosovo as part of Serbia; whole country + 6 region maps), the Netherlands
 (whole country + 4 landsdeel maps (Noord, Oost, West, Zuid) + 12 province maps), Germany (whole country + 13 region maps: the Länder, city states
 inside the Land around them), Finland (whole country only; Lambert projection), New Zealand (whole country only; the
-Chatham Islands as an inset), Poland (whole country only), the United States (whole country only: the 50
-states and their capitals plus Washington, D.C.; Alaska and Hawaii as insets) and Europe (with countries, seas and ranges
+Chatham Islands as an inset), Poland (whole country only), the United States (two whole-country maps: the 50
+states and their capitals plus Washington, D.C., and `usa-topo`, a regular map with cities, rivers, lakes,
+mountains and regions; Alaska and Hawaii as insets) and Europe (with countries, seas and ranges
 as targets; Basislijst mode = the SLO basislijst topografie of Europe). UI in English, Dutch, German, Polish, Serbian Latin and
 Serbian Cyrillic.
 
@@ -90,6 +91,9 @@ rebuilds only the Serbian / German region files).
   - `usa.json`: Serbian names (and Dutch, German, Polish where they differ) of the US states and
     capitals; the capitals come from Natural Earth, the states (`zones` in `data/physical/usa.mjs`)
     from its admin-1 regions. The states are in every game (`physicalAlways`), no physical option.
+  - `usa-topo.json`: the regular US map (`usa-topo`, a sub-map of `usa`): its 60 listed cities (with 40
+    physical `core` names: 100), renames, excluded suburbs and translations (Serbian for whatever
+    OSM `name:sr` lacks). Cities and physical data come from Natural Earth (`data/physical/usa-topo.mjs`).
   - `germany.json`: the 60 listed German places ("Find them all", with 40 physical `core` names
     in build-physical: 100), OSM name fixes, and English/Dutch/Serbian (Latin) names; other Serbian
     names come from OSM `name:sr` or are transcribed (`germanToSerbian`).
