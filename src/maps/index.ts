@@ -125,6 +125,7 @@ export const MAPS: MapDefinition[] = [
     id: 'usa',
     flag: 'us',
     nameKey: 'mapUsa',
+    allKey: 'regionUsaStates',
     // English names, translated where a language has its own (California: Kalifornien).
     placeNames: 'native',
     viewKm: 1200,
@@ -138,6 +139,20 @@ export const MAPS: MapDefinition[] = [
     pool: { first: 12, step: 13 },
     practice: true,
     practiceList: 'states',
+  },
+  // The same country as a regular map: cities, and rivers, lakes, mountains and areas as the option.
+  {
+    id: 'usa-topo',
+    nameKey: 'mapUsaTopo',
+    parent: 'usa',
+    placeNames: 'native',
+    viewKm: 1200,
+    speed: 1.3,
+    ...files('usa-topo'),
+    physicalKind: 'all',
+    // No official list: our own selection of 100 names (60 cities, 40 waters, mountains and areas).
+    practice: true,
+    practiceList: 'selection',
   },
   {
     id: 'europe',

@@ -18,7 +18,8 @@
 // Poland: towns and cities from OpenStreetMap into src/maps/poland/, with the translations in
 // src/maps/poland/names.{en,nl,de,sr}.json.
 // United States: the state capitals and Washington, D.C. from Natural Earth into src/maps/usa/
-// (Juneau and Honolulu moved into their insets), translations in src/maps/usa/names.*.json.
+// (Juneau and Honolulu moved into their insets), translations in src/maps/usa/names.*.json;
+// the same country as a regular map: cities from Natural Earth into src/maps/usa-topo/.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -551,3 +552,88 @@ const usUntranslated = usCities.filter((c) => !usNames.sr[c.name]).map((c) => c.
 if (usUntranslated.length) throw new Error(`United States: no Serbian name for ${usUntranslated.join(', ')}`);
 await writeNames('usa', usNames);
 console.log(`  names: ${Object.keys(usNames.nl).length} nl, ${Object.keys(usNames.de).length} de, ${Object.keys(usNames.pl).length} pl, ${Object.keys(usNames.sr).length} sr`);
+
+// ---------- United States, regular map ----------
+
+/** Cities from this size (Natural Earth POP_MAX: the metro area); capitals and listed places always. */
+const US_MIN_POP = 200000;
+/** A city this close to one at least US_SUBURB_FACTOR times its size lies in that one's metro area. */
+const US_SUBURB_KM = 60;
+const US_SUBURB_FACTOR = 3;
+/** Map area (build-map), after the insets have moved Alaska and Hawaii in. */
+const US_BBOX = [-140, 15, -60, 53];
+
+const usTopo = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'usa-topo.json'), 'utf8'));
+console.log('Building US cities');
+/** "Ft.  Worth" -> "Fort Worth" (Natural Earth names have double spaces). */
+const usName = (ne) => {
+  const tidy = ne.replace(/\s+/g, ' ');
+  return usTopo.rename[tidy] ?? tidy;
+};
+const usCandidates = usPlaces.features
+  .filter((f) => f.properties.ADM0_A3 === 'USA')
+  .map((f) => {
+    const p = f.properties;
+    const [rawLon, rawLat] = f.geometry.coordinates;
+    const [lon, lat] = shiftPoint(INSETS.usa, rawLon, rawLat);
+    const code = STATE_CODES[p.ADM1NAME] ?? 'DC';
+    return { name: usName(p.NAME), code, lat, lon, rawLat, rawLon, pop: p.POP_MAX, capital: ['Admin-1 capital', 'Admin-0 capital'].includes(p.FEATURECLA) };
+  })
+  .filter((c) => !usTopo.exclude.includes(c.name) && !usTopo.exclude.includes(`${c.name} (${c.code})`))
+  .filter((c) => c.lon >= US_BBOX[0] && c.lon <= US_BBOX[2] && c.lat >= US_BBOX[1] && c.lat <= US_BBOX[3])
+  .sort((a, b) => b.pop - a.pop);
+/** Listed as "Portland" (the biggest of that name) or with its state code ("Columbus (OH)"). */
+const usListed = (c) =>
+  usTopo.listed.includes(`${c.name} (${c.code})`) ||
+  (usTopo.listed.includes(c.name) && !usCandidates.some((o) => o.name === c.name && o.pop > c.pop));
+const usKept = usCandidates.filter(
+  (c) =>
+    c.capital ||
+    usListed(c) ||
+    (c.pop >= US_MIN_POP && !usCandidates.some((o) => o.pop >= US_SUBURB_FACTOR * c.pop && km(o, c) < US_SUBURB_KM)),
+);
+// A name shared by several cities: each with its state code (Portland (OR), Portland (ME)).
+for (const c of usKept) c.shown = usKept.filter((o) => o.name === c.name).length > 1 ? `${c.name} (${c.code})` : c.name;
+const usTopoCities = usKept.map((c) => ({
+  name: c.shown,
+  lat: round4(c.lat),
+  lon: round4(c.lon),
+  pop: c.pop,
+  ...(usTopo.listed.includes(c.shown) ? { listed: true } : {}),
+  ...(US_LEVEL_1.includes(c.shown) ? { level: 1 } : {}),
+}));
+const missingUs = usTopo.listed.filter((n) => !usTopoCities.some((c) => c.name === n));
+if (missingUs.length) throw new Error(`United States (usa-topo): listed places not found: ${missingUs.join(', ')}`);
+await fs.writeFile(path.join(ROOT, 'src', 'maps', 'usa-topo', 'cities.json'), '[\n' + usTopoCities.map((c) => JSON.stringify(c)).join(',\n') + '\n]\n');
+console.log(`  United States ${usTopoCities.length} cities (${usTopoCities.filter((c) => c.listed).length} listed)`);
+
+// Translations: curated (data/usa-topo.json, the capitals' from data/usa.json); other Serbian
+// names from OSM name:sr of the same city (by name, within 30 km of its real position).
+const usSrQuery = `[out:json][timeout:300];
+area["ISO3166-1"="US"]["admin_level"="2"]->.a;
+node["place"~"^(city|town)$"]["name:sr"](area.a);
+out;`;
+const usOsm = (await overpass('usa-topo-places-sr', usSrQuery)).elements.filter((e) => e.tags?.name);
+const usTopoNames = { nl: {}, de: {}, pl: {}, sr: {} };
+for (const c of usKept) {
+  const code = c.shown === c.name ? '' : ` (${c.code})`;
+  const osm = usOsm
+    .filter((e) => e.tags.name === c.name && km(e, { lat: c.rawLat, lon: c.rawLon }) < 30)
+    .sort((a, b) => km(a, { lat: c.rawLat, lon: c.rawLon }) - km(b, { lat: c.rawLat, lon: c.rawLon }))[0];
+  if (osm) usTopoNames.sr[c.shown] = osmSerbian(osm.tags, c.name) + code;
+  // The capitals' names (data/usa.json) also serve their namesakes (Columbia (MO)).
+  const tr = usTopo.names[c.name] ?? usa.names[c.name];
+  if (!tr) continue;
+  for (const lang of ['nl', 'de', 'pl']) if (tr[lang]) usTopoNames[lang][c.shown] = tr[lang] + code;
+  if (tr.sr) usTopoNames.sr[c.shown] = toCyrillic(tr.sr) + code;
+}
+// The physical features (data/physical/usa-topo.mjs).
+for (const [name, tr] of Object.entries(usTopo.names)) {
+  if (usKept.some((c) => c.name === name)) continue;
+  for (const lang of ['nl', 'de', 'pl']) if (tr[lang]) usTopoNames[lang][name] = tr[lang];
+  if (tr.sr) usTopoNames.sr[name] = toCyrillic(tr.sr);
+}
+const usTopoUntranslated = usTopoCities.filter((c) => !usTopoNames.sr[c.name]).map((c) => c.name);
+if (usTopoUntranslated.length) throw new Error(`United States (usa-topo): no Serbian name for ${usTopoUntranslated.join(', ')}`);
+await writeNames('usa-topo', usTopoNames);
+console.log(`  names: ${Object.keys(usTopoNames.nl).length} nl, ${Object.keys(usTopoNames.de).length} de, ${Object.keys(usTopoNames.pl).length} pl, ${Object.keys(usTopoNames.sr).length} sr`);

@@ -29,6 +29,8 @@ export const INSETS = {
     { name: 'Hawaii', country: 'USA', box: [-160.6, 18.8, -154.7, 22.4], from: [-157.5, 20.6], to: [-124.58, 31.39], scale: 1, proj: USA_LAEA },
   ],
 };
+// The regular US map has the same insets as the states map.
+INSETS['usa-topo'] = INSETS.usa;
 
 const R = 6371;
 const D = Math.PI / 180;

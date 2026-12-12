@@ -10,7 +10,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { PROVINCES, NL_REGIONS, SERBIA_REGIONS, GERMANY_REGIONS } from './provinces.mjs';
 import { toCyrillic, latinLeft, addFeatureNames, SERBIAN_FEATURE_NAMES } from './serbian.mjs';
-import { INSETS, shiftGeoJSON, shiftOsm } from './insets.mjs';
+import { INSETS, shiftGeoJSON, shiftOsm, shiftPoint } from './insets.mjs';
 import { overpass as overpassRaw } from './overpass.mjs';
 import { ROOT, CACHE, CBS_COUNTRY_INTERVAL, cbsLandFile, cachedJson, mapshaperRun, polygonsOf, linesOf, insideRing } from './lib.mjs';
 import serbia from '../data/physical/serbia.mjs';
@@ -21,6 +21,7 @@ import poland from '../data/physical/poland.mjs';
 import netherlands from '../data/physical/netherlands.mjs';
 import europe from '../data/physical/europe.mjs';
 import usa from '../data/physical/usa.mjs';
+import usaTopo from '../data/physical/usa-topo.mjs';
 
 /** Province maps: rivers with less than this inside the province are not asked. */
 const MIN_PROVINCE_RIVER_KM = 8;
@@ -41,7 +42,7 @@ const MOUNTAIN_INSIDE_KM = 4;
 // ['Range', { lat, lon, ele }] where OSM has no usable peak tag (coordinates taken from OSM
 // nodes for that summit/range).
 // The per-map configs are in data/physical/<map>.mjs.
-const PHYSICAL = { serbia, germany, finland, 'new-zealand': newZealand, poland, netherlands, europe, usa };
+const PHYSICAL = { serbia, germany, finland, 'new-zealand': newZealand, poland, netherlands, europe, usa, 'usa-topo': usaTopo };
 
 // ---------- helpers ----------
 
@@ -113,7 +114,7 @@ async function clipToHome(id, geometries, kind) {
 const simplifyGeo = (fc, cmd) => mapshaperRun(`-i in.json ${cmd}`, { 'in.json': fc });
 
 const round = (c) => (typeof c[0] === 'number' ? [+c[0].toFixed(4), +c[1].toFixed(4)] : c.map(round));
-const byLevel = (obj) => Object.entries(obj).flatMap(([level, list]) => list.map((item) => ({ level: +level, item })));
+const byLevel = (obj = {}) => Object.entries(obj).flatMap(([level, list]) => list.map((item) => ({ level: +level, item })));
 
 // ---------- builders ----------
 
@@ -465,11 +466,15 @@ async function buildWaterAreas(id, cfg) {
 
 const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson';
 const naturalEarth = (layer) => cachedJson(`${layer}.geojson`, `${NE}/${layer}.geojson`);
+/** A Natural Earth layer with the map's insets moved in (a fresh copy: shifting changes it in place). */
+const naturalEarthOf = async (id, layer) => shiftGeoJSON(await naturalEarth(layer), INSETS[id]);
 
 /**
- * A continent (Europe) from Natural Earth: OpenStreetMap is far too detailed at that scale.
- * Countries as drawn in geo.json; rivers by name; seas (`waterAreas`: marine polygons, land cut
- * out) and `zones` (see the config), cut to the map's land and its projected rectangle.
+ * A continent (Europe) or a country as big (the United States) from Natural Earth: OpenStreetMap
+ * is far too detailed at that scale. Countries as drawn in geo.json; rivers and lakes by name
+ * (a river's `within` box keeps only the lines wholly inside it); seas (`waterAreas`: marine
+ * polygons, land cut out) and `zones` (see the config), cut to the map's land (`zonesOnHome`:
+ * only the playable country) and its projected rectangle; peaks at fixed coordinates.
  */
 async function buildNaturalEarth(id, cfg) {
   const geo = JSON.parse(await fs.readFile(path.join(ROOT, 'src', 'maps', id, 'geo.json'), 'utf8'));
@@ -479,12 +484,14 @@ async function buildNaturalEarth(id, cfg) {
   const inRect = `-clip bbox=${geo.bbox.join(',')} -proj +proj=laea +lat_0=${lat0} +lon_0=${lon0} +R=6371000 from=wgs84 -clip bbox=${rect.map((v) => v * 1000).join(',')} -proj wgs84`;
   const shapeOf = (polys) => ({ rings: round(polys.map((p) => p[0])), holes: round(polys.flatMap((p) => p.slice(1))) });
 
-  const riverSource = await naturalEarth('ne_10m_rivers_lake_centerlines');
+  const riverSource = await naturalEarthOf(id, 'ne_10m_rivers_lake_centerlines');
   const clip = await countryClip(id, 2);
+  const pointsOf = (c) => (typeof c[0] === 'number' ? [c] : c.flatMap(pointsOf));
+  const inside = (f, [w, s, e, n]) => pointsOf(f.geometry?.coordinates ?? []).every(([x, y]) => x >= w && x <= e && y >= s && y <= n);
   const rivers = [];
   for (const { level, item } of byLevel(cfg.rivers)) {
-    const { name, ne = [name] } = typeof item === 'string' ? { name: item } : item;
-    const features = riverSource.features.filter((f) => ne.includes(f.properties.name));
+    const { name, ne = [name], within } = typeof item === 'string' ? { name: item } : item;
+    const features = riverSource.features.filter((f) => ne.includes(f.properties.name) && (!within || inside(f, within)));
     const lines = features.length
       ? linesOf(await mapshaperRun('-i in.json -clip clip.json -simplify interval=1000', { 'in.json': fc(features), 'clip.json': clip }))
       : [];
@@ -492,8 +499,16 @@ async function buildNaturalEarth(id, cfg) {
     else rivers.push({ name, level, lines: round(lines) });
   }
 
-  const marine = await naturalEarth('ne_10m_geography_marine_polys');
+  const lakeSource = await naturalEarthOf(id, 'ne_10m_lakes');
   const lakes = [];
+  for (const { level, item: name } of byLevel(cfg.lakes)) {
+    const features = lakeSource.features.filter((f) => f.properties.name === name);
+    const polys = features.length ? polygonsOf(await mapshaperRun('-i in.json -dissolve -simplify interval=1000 keep-shapes', { 'in.json': fc(features) })) : [];
+    if (!polys.length) missing(`lake not found: ${name}`);
+    else lakes.push({ name, level, rings: round(polys.map((p) => p[0])) });
+  }
+
+  const marine = await naturalEarthOf(id, 'ne_10m_geography_marine_polys');
   for (const { level, item } of byLevel(cfg.waterAreas)) {
     const names = item.marine ?? [];
     const shapes = item.outline ? [featureOf([[...item.outline, item.outline[0]]])] : marine.features.filter((f) => names.includes(f.properties.name));
@@ -510,7 +525,8 @@ async function buildNaturalEarth(id, cfg) {
     else lakes.push({ name: item.name, level, type: item.type, ...shapeOf(polys) });
   }
 
-  const regions = await naturalEarth('ne_10m_geography_regions_polys');
+  const regions = await naturalEarthOf(id, 'ne_10m_geography_regions_polys');
+  const zoneLand = cfg.zonesOnHome ? fc(geo.home.map(featureOf)) : land;
   const units = await naturalEarth('ne_10m_admin_0_map_units');
   const countryShapes = (codes) => geo.countries.filter((c) => codes.includes(c.a3)).flatMap((c) => c.p).map(featureOf);
   const areas = [];
@@ -530,13 +546,17 @@ async function buildNaturalEarth(id, cfg) {
     const polys = shapes.length
       ? polygonsOf(await mapshaperRun(
         '-i area.json -dissolve -clip land.json -simplify interval=2000 keep-shapes -filter-slivers',
-        { 'area.json': fc(shapes), 'land.json': land },
+        { 'area.json': fc(shapes), 'land.json': zoneLand },
       ))
       : [];
     if (!polys.length) missing(`area not found: ${item.name}`);
     else areas.push({ name: item.name, level, type: item.type, ...shapeOf(polys) });
   }
-  return { rivers, lakes, mountains: [], areas };
+  const mountains = byLevel(cfg.mountains).map(({ level, item: [name, { lat, lon, ele }] }) => {
+    const [x, y] = shiftPoint(INSETS[id], lon, lat);
+    return { name, level, lat: +y.toFixed(4), lon: +x.toFixed(4), ele };
+  });
+  return { rivers, lakes, mountains, areas };
 }
 
 async function build(id, cfg) {

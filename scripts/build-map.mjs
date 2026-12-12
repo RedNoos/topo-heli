@@ -33,6 +33,25 @@ const KOSOVO_DISTRICTS = {
   'Kosovsko-Pomoravski': ['Gnjilane', 'Vitina', 'Kosovska Kamenica', 'Novo Brdo'],
 };
 
+/** The United States: the states map 'usa' and the regular map 'usa-topo' share it. */
+const USA = {
+  home: ['USA'],
+  // Lower 48 with Alaska and Hawaii moved in as insets (scripts/insets.mjs), south of the
+  // Canadian border and north of central Mexico.
+  bbox: [-140, 15, -60, 53],
+  // Equal-area around the middle of the lower 48 (like the US National Atlas); the rectangle
+  // holds the insets in the Pacific in the west (Alaska top left, Hawaii off California).
+  projection: { type: 'laea', ...USA_LAEA, rect: [-3850, -1460, 2340, 1660] },
+  // Districts are the states (and the District of Columbia).
+  districtOf: (p) => p.name,
+  simplify: 'interval=2000',
+  minIslandKm2: 20,
+  riverMaxRank: 6,
+  lakeMaxRank: 6,
+  europeanRivers: false,
+  insets: INSETS.usa,
+};
+
 const MAPS = {
   serbia: {
     // Countries (ADM0_A3) that together form the playable area.
@@ -87,23 +106,9 @@ const MAPS = {
     districtOf: (p) => p.name,
     simplify: '45%',
   },
-  usa: {
-    home: ['USA'],
-    // Lower 48 with Alaska and Hawaii moved in as insets (scripts/insets.mjs), south of the
-    // Canadian border and north of central Mexico.
-    bbox: [-140, 15, -60, 53],
-    // Equal-area around the middle of the lower 48 (like the US National Atlas); the rectangle
-    // holds the insets in the Pacific in the west (Alaska top left, Hawaii off California).
-    projection: { type: 'laea', ...USA_LAEA, rect: [-3850, -1460, 2340, 1660] },
-    // Districts are the states (and the District of Columbia).
-    districtOf: (p) => p.name,
-    simplify: 'interval=2000',
-    minIslandKm2: 20,
-    riverMaxRank: 6,
-    lakeMaxRank: 6,
-    europeanRivers: false,
-    insets: INSETS.usa,
-  },
+  usa: USA,
+  // The same country as a regular map (cities, rivers, mountains): the same geometry.
+  'usa-topo': USA,
   netherlands: {
     // Land and province borders from CBS (see cbsLand); province borders drawn as districts.
     cbs: true,

@@ -47,7 +47,7 @@ export async function launch() {
 /**
  * Opens the game with a clean state. `map`: a map id as in src/maps/index.ts, a whole country
  * ('netherlands', 'germany', 'finland', ..., 'usa', 'europe') or a province/region ('nl-utrecht',
- * 'rs-vojvodina', 'de-bayern'); `mode`: 'free' (default), 'physical' (waters/mountains on), 'list' (Alles vinden),
+ * 'rs-vojvodina', 'de-bayern', 'usa-topo'); `mode`: 'free' (default), 'physical' (waters/mountains on), 'list' (Alles vinden),
  * 'discover' or 'discover-physical'; `lang`: a UI language, English as 'en' (British) or 'en-US'.
  * Collects page errors in `page.errors`.
  */
@@ -80,7 +80,7 @@ export async function openGame(browser, { map = 'netherlands', mode = 'free', la
   );
   await page.reload({ waitUntil: 'networkidle0' });
   // Map buttons are the top-level maps; provinces/regions are chosen in the area select.
-  const top = map.startsWith('nl-') ? 'netherlands' : map.startsWith('rs-') ? 'serbia' : map.startsWith('de-') ? 'germany' : map;
+  const top = map.startsWith('nl-') ? 'netherlands' : map.startsWith('rs-') ? 'serbia' : map.startsWith('de-') ? 'germany' : map.startsWith('usa-') ? 'usa' : map;
   const button = await page.$(`#map-select button[data-map="${top}"]`);
   if (!button) throw new Error(`Unknown map: ${top}`);
   await button.click();

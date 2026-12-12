@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { args, launch, openGame, startGame, wait } from './browser.mjs';
 
-const MAPS = ['serbia', 'netherlands', 'germany', 'finland', 'new-zealand', 'poland', 'usa', 'europe', 'nl-utrecht', 'nl-noord', 'rs-vojvodina', 'de-bayern'];
+const MAPS = ['serbia', 'netherlands', 'germany', 'finland', 'new-zealand', 'poland', 'usa', 'usa-topo', 'europe', 'nl-utrecht', 'nl-noord', 'rs-vojvodina', 'de-bayern'];
 const opt = args({
   out: '.shots/snapshot.txt',
   maps: MAPS.join(','),
