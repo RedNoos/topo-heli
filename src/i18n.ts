@@ -12,7 +12,7 @@ import { read, write } from './storage';
 export type Lang = 'en' | 'nl' | 'de' | 'pl' | 'sr-Latn' | 'sr-Cyrl';
 
 export const LANGS: { id: Lang; short: string; label: string; flag: Flag }[] = [
-  { id: 'en', short: 'EN', label: 'English', flag: 'gb' },
+  { id: 'en', short: 'EN', label: 'English', flag: 'en' },
   { id: 'nl', short: 'NL', label: 'Nederlands', flag: 'nl' },
   { id: 'de', short: 'DE', label: 'Deutsch', flag: 'de' },
   { id: 'pl', short: 'PL', label: 'Polski', flag: 'pl' },

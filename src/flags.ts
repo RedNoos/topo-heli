@@ -1,7 +1,10 @@
 // Flags as inline SVG (flag emoji don't render on Windows), for the map buttons and the language list.
 
-/** `request` is the grey question-mark flag of the "Request a map" button. */
-export type Flag = 'gb' | 'nl' | 'de' | 'fi' | 'nz' | 'pl' | 'us' | 'rs' | 'eu' | 'request';
+/**
+ * `request` is the grey question-mark flag of the "Request a map" button; `en` is English:
+ * British and American flag split diagonally (top left to bottom right).
+ */
+export type Flag = 'en' | 'gb' | 'nl' | 'de' | 'fi' | 'nz' | 'pl' | 'us' | 'rs' | 'eu' | 'request';
 
 let flagId = 0;
 
@@ -62,10 +65,18 @@ export function flagSvg(flag: Flag): string {
     return '<svg class="flag" viewBox="0 0 9 6" aria-hidden="true"><rect width="9" height="6" fill="#21468b"/><rect width="9" height="4" fill="#fff"/><rect width="9" height="2" fill="#ae1c28"/></svg>';
   }
   if (flag === 'us') {
-    // Thirteen stripes and the blue canton; the 50 stars as a 5×4 grid of dots (readable at ~21×14 px).
-    const stripes = Array.from({ length: 7 }, (_, i) => `<rect y="${i * 2}" width="19" height="1" fill="#b22234"/>`).join('');
-    const stars = Array.from({ length: 20 }, (_, i) => `<circle cx="${(0.9 + (i % 5) * 1.45).toFixed(2)}" cy="${(0.9 + Math.floor(i / 5) * 1.75).toFixed(2)}" r=".38" fill="#fff"/>`).join('');
-    return `<svg class="flag" viewBox="0 0 19 13" preserveAspectRatio="none" aria-hidden="true"><rect width="19" height="13" fill="#fff"/>${stripes}<rect width="7.6" height="7" fill="#3c3b6e"/>${stars}</svg>`;
+    return `<svg class="flag" viewBox="0 0 19 13" preserveAspectRatio="none" aria-hidden="true">${usFlag()}</svg>`;
+  }
+  if (flag === 'en') {
+    // The US flag below the diagonal (keeps most of its canton), the Union Jack above it.
+    const id = `en-clip-${flagId++}`;
+    return [
+      '<svg class="flag" viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true">',
+      `<clipPath id="${id}-us"><path d="M0,0L30,20H0Z"/></clipPath><clipPath id="${id}-gb"><path d="M0,0H30V20Z"/></clipPath>`,
+      `<g clip-path="url(#${id}-us)"><svg width="30" height="20" viewBox="0 0 19 13" preserveAspectRatio="none">${usFlag()}</svg></g>`,
+      `<g clip-path="url(#${id}-gb)"><svg width="30" height="20" viewBox="0 0 60 30" preserveAspectRatio="none">${unionJack()}</svg></g>`,
+      '</svg>',
+    ].join('');
   }
   if (flag === 'nz') {
     // Blue ensign: the Union Jack in the canton and the Southern Cross (four red stars, white edge).
@@ -85,6 +96,13 @@ const star = (cx: number, cy: number, r: number) =>
     const d = i % 2 ? r * 0.4 : r;
     return `${(cx + d * Math.cos(a)).toFixed(2)},${(cy + d * Math.sin(a)).toFixed(2)}`;
   }).join(' ');
+
+/** The US flag in a 19×13 box: thirteen stripes, the blue canton and the 50 stars as a 5×4 grid of dots (readable at ~21×14 px). */
+function usFlag() {
+  const stripes = Array.from({ length: 7 }, (_, i) => `<rect y="${i * 2}" width="19" height="1" fill="#b22234"/>`).join('');
+  const stars = Array.from({ length: 20 }, (_, i) => `<circle cx="${(0.9 + (i % 5) * 1.45).toFixed(2)}" cy="${(0.9 + Math.floor(i / 5) * 1.75).toFixed(2)}" r=".38" fill="#fff"/>`).join('');
+  return `<rect width="19" height="13" fill="#fff"/>${stripes}<rect width="7.6" height="7" fill="#3c3b6e"/>${stars}`;
+}
 
 /** The Union Jack in a 60×30 box (the British flag, and the canton of New Zealand's). */
 function unionJack() {
