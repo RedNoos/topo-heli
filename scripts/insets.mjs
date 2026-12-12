@@ -20,12 +20,13 @@ export const INSETS = {
     { name: 'Chatham Islands', box: [-177.1, -44.5, -175.9, -43.55], shift: [352.5, 0] },
   ],
   usa: [
-    // Alaska at 0.4 times its size (about the size of Colorado), in the Pacific west of California.
-    // The Aleutians west of 180° (Attu, Kiska) are left out.
-    { name: 'Alaska', country: 'USA', box: [-180, 51, -129.9, 71.6], from: [-152, 63], to: [-126.7, 29.7], scale: 0.4, proj: USA_LAEA },
-    // The main Hawaiian islands at their own size, west of Baja California (not the
-    // Northwestern Hawaiian Islands).
-    { name: 'Hawaii', country: 'USA', box: [-160.6, 18.8, -154.7, 22.4], from: [-157.5, 20.6], to: [-121.3, 23.2], scale: 1, proj: USA_LAEA },
+    // Alaska at 0.4 times its size (about the size of Colorado), top left: in the Pacific west
+    // of Washington, its frame ~90 km off Vancouver Island. The Aleutians west of 180° (Attu,
+    // Kiska) are left out.
+    { name: 'Alaska', country: 'USA', box: [-180, 51, -129.9, 71.6], from: [-152, 63], to: [-134.24, 42.65], scale: 0.4, proj: USA_LAEA },
+    // The main Hawaiian islands at their own size, west of California, its frame ~110 km off the
+    // coast (not the Northwestern Hawaiian Islands).
+    { name: 'Hawaii', country: 'USA', box: [-160.6, 18.8, -154.7, 22.4], from: [-157.5, 20.6], to: [-124.58, 31.39], scale: 1, proj: USA_LAEA },
   ],
 };
 

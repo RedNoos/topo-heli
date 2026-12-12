@@ -93,8 +93,8 @@ const MAPS = {
     // Canadian border and north of central Mexico.
     bbox: [-140, 15, -60, 53],
     // Equal-area around the middle of the lower 48 (like the US National Atlas); the rectangle
-    // holds the insets in the Pacific in the south-west.
-    projection: { type: 'laea', ...USA_LAEA, rect: [-3760, -1620, 2340, 1600] },
+    // holds the insets in the Pacific in the west (Alaska top left, Hawaii off California).
+    projection: { type: 'laea', ...USA_LAEA, rect: [-3850, -1460, 2340, 1660] },
     // Districts are the states (and the District of Columbia).
     districtOf: (p) => p.name,
     simplify: 'interval=2000',

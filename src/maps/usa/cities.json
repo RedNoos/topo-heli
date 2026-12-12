@@ -16,7 +16,7 @@
 {"name":"Nashville","lat":36.1719,"lon":-86.7819,"pop":877000,"listed":true},
 {"name":"Albany","lat":42.6537,"lon":-73.7576,"pop":870716,"listed":true},
 {"name":"Oklahoma City","lat":35.472,"lon":-97.5206,"pop":788000,"listed":true},
-{"name":"Honolulu","lat":23.7924,"lon":-121.8169,"pop":786000,"listed":true},
+{"name":"Honolulu","lat":31.95,"lon":-125.1928,"pop":786000,"listed":true},
 {"name":"Saint Paul","lat":44.944,"lon":-93.085,"pop":734854,"listed":true},
 {"name":"Harrisburg","lat":40.2736,"lon":-76.8847,"pop":528892,"listed":true},
 {"name":"Baton Rouge","lat":30.4579,"lon":-91.1402,"pop":422072,"listed":true},
@@ -46,7 +46,7 @@
 {"name":"Concord","lat":43.2081,"lon":-71.538,"pop":44606,"listed":true},
 {"name":"Helena","lat":46.5927,"lon":-112.0353,"pop":38725,"listed":true},
 {"name":"Frankfort","lat":38.2008,"lon":-84.8734,"pop":36688,"listed":true},
-{"name":"Juneau","lat":29.4672,"lon":-122.166,"pop":30711,"listed":true},
+{"name":"Juneau","lat":42.8421,"lon":-128.7723,"pop":30711,"listed":true},
 {"name":"Augusta","lat":44.3106,"lon":-69.78,"pop":24042,"listed":true},
 {"name":"Pierre","lat":44.3683,"lon":-100.3506,"pop":13879,"listed":true},
 {"name":"Montpelier","lat":44.26,"lon":-72.5758,"pop":8538,"listed":true}
