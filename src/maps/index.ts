@@ -126,6 +126,8 @@ export const MAPS: MapDefinition[] = [
     flag: 'us',
     nameKey: 'mapUsa',
     allKey: 'regionUsaStates',
+    // Both whole-country maps under one heading (state and region maps get their own later).
+    group: 'groupAllUsa',
     // English names, translated where a language has its own (California: Kalifornien).
     placeNames: 'native',
     viewKm: 1200,
@@ -145,6 +147,7 @@ export const MAPS: MapDefinition[] = [
     id: 'usa-topo',
     nameKey: 'mapUsaTopo',
     parent: 'usa',
+    group: 'groupAllUsa',
     placeNames: 'native',
     viewKm: 1200,
     speed: 1.3,

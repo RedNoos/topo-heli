@@ -210,7 +210,7 @@ function renderSubMaps(map: MapDefinition) {
   const select = $<HTMLSelectElement>('region');
   select.innerHTML = '';
   select.disabled = subs.length === 0;
-  // Sub-maps with a `group` come under its heading (landsdelen, provinces).
+  // Maps with a `group` come under its heading (landsdelen, provinces; the whole-US maps).
   const groups = new Map<string, HTMLOptGroupElement>();
   for (const m of [top, ...subs]) {
     const o = document.createElement('option');
