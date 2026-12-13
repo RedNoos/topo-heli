@@ -42,6 +42,8 @@ const ui = {
   level: $('level'),
   toast: $('toast'),
   mute: $('btn-mute'),
+  zoomIn: $('btn-zoom-in'),
+  zoomOut: $('btn-zoom-out'),
 };
 
 const input = new Input(canvas);
@@ -142,6 +144,8 @@ function newGame(start: boolean) {
   // Discover mode: only the card (when over a place); no clock, score or skipping.
   const discover = mode === 'discover';
   ui.timer.hidden = ui.stats.hidden = ui.skip.hidden = discover;
+  ui.zoomIn.hidden = ui.zoomOut.hidden = !discover;
+  input.zoomable = discover;
   ui.targetLabel.hidden = discover;
   document.querySelector('.hud-top')!.classList.toggle('discover', discover);
   ui.targetHint.textContent = '';
@@ -282,6 +286,12 @@ function translateStatic() {
   for (const el of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
     el.innerHTML = t(el.dataset.i18n as StringKey, STATIC_PARAMS);
   }
+  // Buttons with only a symbol: the translated text as tooltip and for screen readers.
+  for (const el of document.querySelectorAll<HTMLElement>('[data-i18n-title]')) {
+    const text = t(el.dataset.i18nTitle as StringKey);
+    el.title = el.dataset.key ? `${text} (${el.dataset.key})` : text;
+    el.setAttribute('aria-label', text);
+  }
   updateMuteLabel();
   if (game?.target) setTargetLabel(game.target);
   else if (shownHover) showHover();
@@ -337,6 +347,12 @@ $('btn-quit').onclick = $('btn-menu').onclick;
 $('btn-resume').onclick = togglePause;
 $('btn-pause').onclick = togglePause;
 $('btn-skip').onclick = () => state === 'playing' && game?.skip();
+/** Discover mode: zoom the map in (factor > 1) or out. */
+const zoomBy = (factor: number) => {
+  if (state === 'playing' && game?.discover) renderer?.zoomBy(factor);
+};
+ui.zoomIn.onclick = () => zoomBy(CONFIG.discover.zoomStep);
+ui.zoomOut.onclick = () => zoomBy(1 / CONFIG.discover.zoomStep);
 ui.mute.onclick = toggleMute;
 /** Feedback form, told which map and mode the player was on. */
 const feedback = (type: 'feedback' | 'map-request' = 'feedback') => {
@@ -378,6 +394,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   else if (e.code === 'KeyN' && state === 'playing') game?.skip();
   else if (e.code === 'KeyM') toggleMute();
+  else if (e.key === '+' || e.key === '=') zoomBy(CONFIG.discover.zoomStep);
+  else if (e.key === '-') zoomBy(1 / CONFIG.discover.zoomStep);
   else if (
     (e.code === 'Enter' || e.code === 'Space') &&
     (state === 'menu' || state === 'over') &&
@@ -464,6 +482,11 @@ function frame(now: number) {
       if (aim) {
         const p = renderer.toWorld(aim.x, aim.y);
         game.setFlyTo(p.x, p.y);
+      }
+      const zoom = input.takeZoom();
+      if (game.discover) {
+        if (zoom !== 1) renderer.zoomBy(zoom);
+        game.zoom = renderer.currentZoom;
       }
       game.update(dt, input.direction());
       updateHud();

@@ -1,6 +1,7 @@
 /**
  * Keyboard (arrows / WASD), a floating virtual joystick for touch, tap to fly (touch)
- * and click to fly (mouse; hold and move to steer the point).
+ * and click to fly (mouse; hold and move to steer the point). With `zoomable` (Discover mode)
+ * also two-finger pinch and the mouse wheel to zoom (see takeZoom).
  */
 
 const KEYS: Record<string, [number, number]> = {
@@ -32,6 +33,8 @@ const TAP_MS = 250;
 const TAP_SLOP = 10;
 /** A tap this soon after a joystick drag is the thumb re-gripping, not a point to fly to. */
 const REGRIP_MS = 400;
+/** Mouse wheel: zoom factor per pixel scrolled. */
+const WHEEL_ZOOM = 0.0015;
 
 export class Input {
   private pressed = new Set<string>();
@@ -42,8 +45,18 @@ export class Input {
   private mouseId: number | null = null;
   private aim: Aim | null = null;
   private stick: Joystick | null = null;
+  /** Touches down (client px), for the pinch. */
+  private touches = new Map<number, { x: number; y: number }>();
+  /** Distance between the two pinching fingers (px); 0 when not pinching. */
+  private pinchDist = 0;
+  /** After a pinch the fingers left on the screen do nothing until all are lifted. */
+  private pinched = false;
+  /** Zoom factor gathered from pinch and wheel since the last takeZoom. */
+  private zoom = 1;
   /** Keys only steer (and keep the page from scrolling) while a game is being played. */
   active = false;
+  /** Pinch and wheel zoom (Discover mode); otherwise a second finger is ignored. */
+  zoomable = false;
 
   constructor(surface: HTMLElement) {
     window.addEventListener('keydown', (e) => {
@@ -65,7 +78,17 @@ export class Input {
         this.aim = { x: e.clientX, y: e.clientY, held: true };
         return;
       }
-      if (this.touchId !== null) return;
+      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.zoomable && this.active && this.touches.size === 2) {
+        // A second finger: a pinch, not the joystick or a tap.
+        surface.setPointerCapture(e.pointerId);
+        this.touchId = null;
+        this.stick = null;
+        this.pinched = true;
+        this.pinchDist = this.fingerDistance();
+        return;
+      }
+      if (this.touchId !== null || this.pinched) return;
       this.touchId = e.pointerId;
       surface.setPointerCapture(e.pointerId);
       this.touchStart = { x: e.clientX, y: e.clientY, time: performance.now(), moved: false };
@@ -76,6 +99,17 @@ export class Input {
         this.aim.x = e.clientX;
         this.aim.y = e.clientY;
         return;
+      }
+      const touch = this.touches.get(e.pointerId);
+      if (touch) {
+        touch.x = e.clientX;
+        touch.y = e.clientY;
+        if (this.pinchDist > 0) {
+          const d = this.fingerDistance();
+          if (d > 0) this.zoom *= d / this.pinchDist;
+          this.pinchDist = d;
+          return;
+        }
       }
       if (e.pointerId !== this.touchId || !this.stick) return;
       const s = this.touchStart;
@@ -100,6 +134,12 @@ export class Input {
         if (this.aim) this.aim.held = false;
         return;
       }
+      this.touches.delete(e.pointerId);
+      if (this.pinched) {
+        if (this.touches.size < 2) this.pinchDist = 0;
+        if (this.touches.size === 0) this.pinched = false;
+        return;
+      }
       if (e.pointerId !== this.touchId) return;
       const s = this.touchStart;
       const now = performance.now();
@@ -112,6 +152,30 @@ export class Input {
     };
     surface.addEventListener('pointerup', end);
     surface.addEventListener('pointercancel', end);
+    surface.addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.zoomable || !this.active) return;
+        e.preventDefault();
+        // Lines or pages (Firefox) instead of pixels: about 40 px a line.
+        const px = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1);
+        this.zoom *= Math.exp(-px * WHEEL_ZOOM);
+      },
+      { passive: false },
+    );
+  }
+
+  /** Distance (px) between the first two touches. */
+  private fingerDistance(): number {
+    const [a, b] = [...this.touches.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  }
+
+  /** Zoom factor from pinch and wheel since the last call (1 = none). */
+  takeZoom(): number {
+    const z = this.zoom;
+    this.zoom = 1;
+    return z;
   }
 
   /**
@@ -167,5 +231,9 @@ export class Input {
     this.mouseId = null;
     this.stick = null;
     this.aim = null;
+    this.zoom = 1;
+    this.touches.clear();
+    this.pinchDist = 0;
+    this.pinched = false;
   }
 }

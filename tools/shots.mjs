@@ -4,7 +4,8 @@
 //   npm run shots -- --map nl-utrecht --mode list --lang sr-Cyrl
 //
 // Writes .shots/<map>-<mode>-<viewport>-{menu,game,end}.png and prints the paths; discover modes
-// have no end screen: the last shot hovers over the biggest place instead.
+// have no end screen: the last shot hovers over the biggest place instead, then two more are
+// zoomed out all the way (zoom-out) and zoomed in (zoom-in).
 
 import { args, findCurrent, launch, openGame, outFile, startGame, VIEWPORTS, wait } from './browser.mjs';
 
@@ -28,7 +29,13 @@ for (const viewport of Object.keys(VIEWPORTS)) {
     });
     await wait(600);
     await page.screenshot({ path: name('hover') });
-    files.push(name('menu'), name('game'), name('hover'));
+    for (let i = 0; i < 8; i++) await page.keyboard.press('-');
+    await wait(900);
+    await page.screenshot({ path: name('zoom-out') });
+    for (let i = 0; i < 11; i++) await page.keyboard.press('+');
+    await wait(900);
+    await page.screenshot({ path: name('zoom-in') });
+    files.push(name('menu'), name('game'), name('hover'), name('zoom-out'), name('zoom-in'));
     errors.push(...page.errors);
     await page.close();
     continue;

@@ -547,6 +547,14 @@ h1 {
   font-size: 13px;
 }
 
+/* Discover mode: zoom buttons, a symbol each. */
+.btn.small.zoom {
+  min-width: 38px;
+  padding: 4px 10px;
+  font-size: 20px;
+  line-height: 1;
+}
+
 .howto {
   text-align: left;
   margin: 4px 0 0;

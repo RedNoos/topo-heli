@@ -240,8 +240,13 @@ export class Renderer {
   private w = 0;
   private h = 0;
   private dpr = 1;
-  /** Pixels per km. */
+  /** Pixels per km (baseScale × zoom). */
   private scale = 1;
+  /** Pixels per km at zoom 1. */
+  private baseScale = 1;
+  /** Discover mode: the current zoom and the one it eases towards (see zoomBy). */
+  private zoom = 1;
+  private zoomTarget = 1;
   private cam = { x: 0, y: 0 };
   private rotor = 0;
   /** Smoothed frame time (s), so the rotor can turn slower when the browser draws few frames. */
@@ -274,13 +279,43 @@ export class Renderer {
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     // Small screens (phones) are treated as at least MIN_VIEW_PX wide, so they zoom in further.
-    this.scale = Math.max(Math.min(this.w, this.h), MIN_VIEW_PX) / this.viewKm;
+    this.baseScale = Math.max(Math.min(this.w, this.h), MIN_VIEW_PX) / this.viewKm;
+    this.zoomTarget = this.clampZoom(this.zoomTarget);
+    this.zoom = this.clampZoom(this.zoom);
+    this.scale = this.baseScale * this.zoom;
     this.minimapStatic = null;
     this.minimapW = 0;
   }
 
   setInsets(top: number, bottom: number) {
     this.insets = { top, bottom };
+  }
+
+  /** Discover mode: zoom in (factor > 1) or out, eased; from the whole map up to zoomMax. */
+  zoomBy(factor: number) {
+    this.zoomTarget = this.clampZoom(this.zoomTarget * factor);
+  }
+
+  /** The zoom the game uses for the helicopter speed (1 outside Discover mode). */
+  get currentZoom() {
+    return this.zoom;
+  }
+
+  /** Lowest zoom: the whole map fits between the HUD bars (never more than 1). */
+  private clampZoom(z: number) {
+    const b = this.game.bounds;
+    const playH = Math.max(1, this.h - this.insets.top - this.insets.bottom);
+    const fit = Math.min(this.w / (b.maxX - b.minX), playH / (b.maxY - b.minY)) / this.baseScale;
+    return Math.min(CONFIG.discover.zoomMax, Math.max(Math.min(1, fit), z));
+  }
+
+  private updateZoom(dt: number) {
+    if (this.zoom === this.zoomTarget) return;
+    const k = 1 - Math.exp(-CONFIG.discover.zoomEase * dt);
+    // Eased in log space, so zooming in and out feel the same.
+    this.zoom = Math.exp(Math.log(this.zoom) + (Math.log(this.zoomTarget) - Math.log(this.zoom)) * k);
+    if (Math.abs(this.zoom / this.zoomTarget - 1) < 0.002) this.zoom = this.zoomTarget;
+    this.scale = this.baseScale * this.zoom;
   }
 
   addFoundEffect(f: Found) {
@@ -364,6 +399,7 @@ export class Renderer {
     if (dt > 0) this.frameTime += (dt - this.frameTime) * 0.05;
     this.rotor += dt * Math.min(28, 0.47 / this.frameTime);
 
+    this.updateZoom(dt);
     this.calmCamera(dt);
     this.clampCamera();
 

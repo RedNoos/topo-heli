@@ -104,6 +104,8 @@ export class Game {
   readonly distScale: number;
   private readonly revealFactor: number;
   private readonly speedFactor: number;
+  /** Discover mode: the map zoom (set by main from the renderer); the speed scales with 1 / zoom. */
+  zoom = 1;
   /** Number of best-known cities in play at a level. */
   private readonly poolSize: (level: number) => number;
 
@@ -181,7 +183,7 @@ export class Game {
   }
 
   get maxSpeed() {
-    return CONFIG.heli.maxSpeed * this.distScale * this.speedFactor;
+    return (CONFIG.heli.maxSpeed * this.distScale * this.speedFactor) / this.zoom;
   }
 
   get revealRadius() {
@@ -317,7 +319,7 @@ export class Game {
     const h = this.heli;
     const maxSpeed = this.maxSpeed;
     if (
-      Math.hypot(p.x - h.x, p.y - h.y) < CONFIG.flyTo.arriveKm * this.distScale &&
+      Math.hypot(p.x - h.x, p.y - h.y) < (CONFIG.flyTo.arriveKm * this.distScale) / this.zoom &&
       Math.hypot(h.vx, h.vy) < maxSpeed * 0.05
     ) {
       this.flyTo = null;

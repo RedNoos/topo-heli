@@ -81,6 +81,14 @@ export const CONFIG = {
     dotR: 3,
     /** At most this many other waters and areas under the card. */
     alsoMax: 3,
+    /**
+     * Zoom: factor on the normal map scale, from the whole map in view up to `zoomMax`; one
+     * button press or key multiplies it by `zoomStep`, `zoomEase` per second eases towards it.
+     * The helicopter speed scales with 1 / zoom, so it crosses the screen equally fast.
+     */
+    zoomMax: 3,
+    zoomStep: 1.5,
+    zoomEase: 10,
   },
 
   /** New targets are not picked this close to the helicopter (when possible). */
