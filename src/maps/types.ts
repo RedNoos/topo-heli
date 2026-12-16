@@ -102,6 +102,11 @@ export interface MapDefinition {
    * 'states' = every state and capital (the United States; all of them listed / core).
    */
   practiceList?: 'basislijst' | 'selection' | 'all' | 'states';
+  /**
+   * Basislijst mode can ask fewer names (CONFIG.practiceShares: the best-known 25 %, 50 %, 75 %);
+   * the whole-country maps, whose list is long.
+   */
+  practiceSizes?: boolean;
   /** Factor on the helicopter speed, for long maps (Finland) whose zoom should stay. Default 1. */
   speed?: number;
   /** Factor on CONFIG.revealRadius: < 1 shows targets later (dense province maps). Default 1. */

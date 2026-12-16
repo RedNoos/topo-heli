@@ -38,11 +38,21 @@ export function saveMode(mode: GameMode) {
   writeOption('discover', mode === 'discover');
 }
 
+/** Basislijst mode: the share of the names asked (MapDefinition.practiceSizes); 1 = all, the default. */
+export const loadPracticeShare = () => {
+  const pct = Number(read('practiceSize'));
+  return pct > 0 && pct < 100 ? pct / 100 : 1;
+};
+export const savePracticeShare = (share: number) => write('practiceSize', String(Math.round(share * 100)));
+
 // ---------- Best scores ----------
 
-/** Score key of a map + mode, e.g. `nl-utrecht+list`, `germany+physical`. */
-export const scoreId = (map: MapDefinition, mode: GameMode, physical: boolean) =>
-  mode !== 'free' ? `${map.id}+${mode}` : physical ? `${map.id}+physical` : map.id;
+/**
+ * Score key of a map + mode, e.g. `nl-utrecht+list`, `germany+physical`; a Basislijst game with
+ * fewer names gets its percentage: `germany+list25`.
+ */
+export const scoreId = (map: MapDefinition, mode: GameMode, physical: boolean, share = 1) =>
+  mode === 'list' && share < 1 ? `${map.id}+list${Math.round(share * 100)}` : mode !== 'free' ? `${map.id}+${mode}` : physical ? `${map.id}+physical` : map.id;
 
 /** Best score (places found) per score id; 0 = none yet. */
 export const bestScore = (id: string) => readNumber(`best:${id}`);

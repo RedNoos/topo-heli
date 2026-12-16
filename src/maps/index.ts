@@ -49,6 +49,7 @@ export const MAPS: MapDefinition[] = [
     ...files('serbia'),
     // No official list: our own selection of 100 names (64 places, 36 waters and mountains).
     practice: true,
+    practiceSizes: true,
     practiceList: 'selection',
   },
   {
@@ -62,6 +63,7 @@ export const MAPS: MapDefinition[] = [
     ...files('netherlands'),
     physicalKind: 'watersAreas',
     practice: true,
+    practiceSizes: true,
   },
   {
     id: 'germany',
@@ -75,6 +77,7 @@ export const MAPS: MapDefinition[] = [
     physicalKind: 'all',
     // No official list: our own selection of 100 names (60 places, 40 waters, mountains and areas).
     practice: true,
+    practiceSizes: true,
     practiceList: 'selection',
   },
   {
@@ -90,6 +93,7 @@ export const MAPS: MapDefinition[] = [
     physicalKind: 'all',
     // No official list: our own selection of 100 names (60 places, 40 waters, mountains and areas).
     practice: true,
+    practiceSizes: true,
     practiceList: 'selection',
   },
   {
@@ -106,6 +110,7 @@ export const MAPS: MapDefinition[] = [
     physicalKind: 'all',
     // No official list: our own selection of 100 names (60 places, 40 waters, mountains and areas).
     practice: true,
+    practiceSizes: true,
     practiceList: 'selection',
   },
   {
@@ -119,6 +124,7 @@ export const MAPS: MapDefinition[] = [
     physicalKind: 'all',
     // No official list: our own selection of 100 names (60 places, 40 waters, mountains and areas).
     practice: true,
+    practiceSizes: true,
     practiceList: 'selection',
   },
   {
@@ -140,6 +146,7 @@ export const MAPS: MapDefinition[] = [
     // 12 capitals at level 1, all 51 from level 4 on (the states enter by their own level).
     pool: { first: 12, step: 13 },
     practice: true,
+    practiceSizes: true,
     practiceList: 'states',
   },
   // The same country as a regular map: cities, and rivers, lakes, mountains and areas as the option.
@@ -155,6 +162,7 @@ export const MAPS: MapDefinition[] = [
     physicalKind: 'all',
     // No official list: our own selection of 100 names (60 cities, 40 waters, mountains and areas).
     practice: true,
+    practiceSizes: true,
     practiceList: 'selection',
   },
   {
@@ -168,6 +176,7 @@ export const MAPS: MapDefinition[] = [
     physicalKind: 'all',
     // The basislijst topografie of Europe: 37 cities in cities.json, the rest in physical.json.
     practice: true,
+    practiceSizes: true,
   },
   // Netherlands per landsdeel and per province: only its places, the (provincial) capitals
   // always in level 1.

@@ -64,6 +64,11 @@ export const CONFIG = {
 
   /** Basislijst mode: skipping adds this many seconds to the time (the name comes back later). */
   practiceSkipPenalty: 20,
+  /**
+   * Basislijst mode on maps with practiceSizes: the smaller choices, as shares of the list (the
+   * best-known names, rounded down; 1 = all is always offered too).
+   */
+  practiceShares: [0.25, 0.5, 0.75],
 
   /**
    * Discover mode: the `places` best-known cities get a dot; names show within `nameRadius`

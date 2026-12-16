@@ -812,6 +812,16 @@ h1 {
   color: #fff;
 }
 
+/* How many names in Find them all: one line, about as high as the physical switch it replaces. */
+.segmented.list-size {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.list-size button {
+  min-height: 0;
+  padding: 1px 6px;
+}
+
 /* Room for two lines, whatever the mode (no jumping). */
 .mode-desc {
   margin: 4px 0 0 4px;

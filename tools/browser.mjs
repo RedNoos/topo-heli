@@ -48,10 +48,11 @@ export async function launch() {
  * Opens the game with a clean state. `map`: a map id as in src/maps/index.ts, a whole country
  * ('netherlands', 'germany', 'finland', ..., 'usa', 'europe') or a province/region ('nl-utrecht',
  * 'rs-vojvodina', 'de-bayern', 'usa-topo'); `mode`: 'free' (default), 'physical' (waters/mountains on), 'list' (Alles vinden),
- * 'discover' or 'discover-physical'; `lang`: a UI language, English as 'en' (British) or 'en-US'.
+ * 'discover' or 'discover-physical'; `lang`: a UI language, English as 'en' (British) or 'en-US';
+ * `size`: in 'list' mode on a whole country, the percentage of the names (25, 50, 75; default all).
  * Collects page errors in `page.errors`.
  */
-export async function openGame(browser, { map = 'netherlands', mode = 'free', lang = 'nl', viewport = 'desktop' } = {}) {
+export async function openGame(browser, { map = 'netherlands', mode = 'free', lang = 'nl', viewport = 'desktop', size = '' } = {}) {
   const page = await browser.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
@@ -66,7 +67,7 @@ export async function openGame(browser, { map = 'netherlands', mode = 'free', la
   }
   // Both storage prefixes (live and test build, see src/env.ts), so a `dev:test` server works too.
   await page.evaluate(
-    ({ lang, mode }) => {
+    ({ lang, mode, size }) => {
       localStorage.clear();
       for (const p of ['topo-heli:', 'topo-heli-test:']) {
         localStorage.setItem(`${p}lang`, lang);
@@ -74,9 +75,10 @@ export async function openGame(browser, { map = 'netherlands', mode = 'free', la
         if (mode.endsWith('physical')) localStorage.setItem(`${p}physical`, '1');
         if (mode.startsWith('discover')) localStorage.setItem(`${p}discover`, '1');
         if (mode === 'list') localStorage.setItem(`${p}practice`, '1');
+        if (size) localStorage.setItem(`${p}practiceSize`, String(size));
       }
     },
-    { lang, mode },
+    { lang, mode, size },
   );
   await page.reload({ waitUntil: 'networkidle0' });
   // Map buttons are the top-level maps; provinces/regions are chosen in the area select.

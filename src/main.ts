@@ -10,11 +10,11 @@ import { Input } from './input';
 import { mapName, MAPS } from './maps';
 import type { MapData, MapDefinition } from './maps/types';
 import { openFeedback } from './feedback';
-import { initMenu, physicalKind, renderLangPicker, renderMenu, wantsPhysical as menuWantsPhysical } from './menu';
+import { initMenu, physicalKind, practiceShare, renderLangPicker, renderMenu, wantsPhysical as menuWantsPhysical } from './menu';
 import { fillOver, translateOver } from './over';
 import { Renderer } from './renderer';
 import { initStats, track } from './stats';
-import { loadMode, loadPhysical, saveMode, savePhysical, scoreId as storedScoreId } from './storage';
+import { loadMode, loadPhysical, loadPracticeShare, saveMode, savePhysical, savePracticeShare, scoreId as storedScoreId } from './storage';
 import { getLang, htmlLang, onLangChange, placeName, plural, setPlaceNames, t, type StringKey } from './i18n';
 import type { Target } from './targets';
 
@@ -69,16 +69,20 @@ let toastTimer = 0;
 let physicalOn = false;
 /** Game mode: one choice for all maps ('list' falls back to 'free' on maps without a list). */
 let mode: GameMode = 'free';
+/** Find them all: the chosen share of the names (one choice for all maps; only where the map offers sizes). */
+let listSize = loadPracticeShare();
 /** Discover mode: the place shown in the target card. */
 let shownHover: Target | undefined;
 /** Discover mode: the names under the card, to redraw only when they change. */
 let shownAlso = '';
 
 /** Score key for the current map + mode. */
-const scoreId = () => storedScoreId(mapDef, mode, physicalOn);
+const scoreId = () => storedScoreId(mapDef, mode, physicalOn, listShare());
+/** The share of the names this map's Find them all asks (1 = all). */
+const listShare = () => practiceShare({ map: mapDef, mode, share: listSize });
 /** Physical data is needed for the physical option and for the Basislijst mode. */
 const wantsPhysical = () => menuWantsPhysical({ map: mapDef, mode, physical: physicalOn });
-const renderMapSelect = () => renderMenu({ map: mapDef, data: mapData, mode, physical: physicalOn });
+const renderMapSelect = () => renderMenu({ map: mapDef, data: mapData, mode, physical: physicalOn, share: listSize });
 
 // ---------- Screens ----------
 
@@ -136,6 +140,7 @@ function newGame(start: boolean) {
     speed: mapDef.speed,
     mode,
     listAll: mapDef.practiceList === 'all',
+    listShare: listShare(),
   });
   renderer = new Renderer(canvas, minimap, game, mapData.geo, mapDef.viewKm, physical);
   wasVisible = false;
@@ -369,7 +374,7 @@ async function share(button: HTMLElement) {
   const text = state !== 'over' || !game
     ? t('shareText')
     : game.practice
-      ? t('shareTime', { map: mapName(mapDef), t: clock(Math.round(game.elapsed)) })
+      ? t(listShare() < 1 ? 'shareTimeSize' : 'shareTime', { map: mapName(mapDef), n: game.targets.length, t: clock(Math.round(game.elapsed)) })
       : t('shareScore', { map: mapName(mapDef), n: game.found.length });
   const url = new URL('./', location.href).href;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -496,7 +501,16 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
-initMenu({ selectMap: (m) => void selectMap(m), requestMap: () => feedback('map-request') });
+initMenu({
+  selectMap: (m) => void selectMap(m),
+  requestMap: () => feedback('map-request'),
+  setShare: (next) => {
+    if (next === listSize) return;
+    listSize = next;
+    savePracticeShare(listSize);
+    void optionChanged();
+  },
+});
 document.documentElement.lang = htmlLang();
 translateStatic();
 initStats();

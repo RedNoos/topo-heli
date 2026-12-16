@@ -14,7 +14,15 @@ export interface MenuState {
   data: MapData | null;
   mode: GameMode;
   physical: boolean;
+  /** Basislijst mode: the share of the names asked (1 = all; maps with practiceSizes only). */
+  share: number;
 }
+
+/** The share of the list a Basislijst game asks on this map: the chosen one where the map offers sizes. */
+export const practiceShare = (s: Pick<MenuState, 'map' | 'mode' | 'share'>) => (s.mode === 'list' && s.map.practiceSizes ? s.share : 1);
+
+/** Number of names asked out of n for a share (rounded down, as Game's bestKnown). */
+const sizeOf = (share: number, n: number) => Math.floor(share * n);
 
 /**
  * Physical data is needed for the physical option, for the Basislijst mode (waters, areas) and on
@@ -97,7 +105,7 @@ function fitMapNames() {
 }
 
 /** Handlers the menu calls; set once by initMenu. */
-let handlers: { selectMap: (m: MapDefinition) => void; requestMap: () => void };
+let handlers: { selectMap: (m: MapDefinition) => void; requestMap: () => void; setShare: (share: number) => void };
 
 /**
  * Sets up the menu: the map buttons' handlers, the font fitting, the language list's closing and
@@ -173,8 +181,15 @@ export function renderMenu(s: MenuState) {
     $(id).setAttribute('aria-pressed', String(m === mode));
   }
   const n = practiceCount(s);
+  const share = practiceShare(s);
   $('mode-desc').innerHTML =
-    mode === 'discover' ? t('modeDiscoverDesc') : mode === 'list' ? practiceText(map, 'modeListDesc', 'modeListExtra', n) : t('modeFreeDesc');
+    mode === 'discover'
+      ? t('modeDiscoverDesc')
+      : mode !== 'list'
+        ? t('modeFreeDesc')
+        : share < 1 && n
+          ? t('modeListDescPart', { n: sizeOf(share, n), total: n })
+          : practiceText(map, 'modeListDesc', 'modeListExtra', n);
   $('howto-levels').hidden = mode !== 'free';
   $('howto-flash').hidden = mode === 'discover';
   $('howto-discover').hidden = mode !== 'discover';
@@ -184,19 +199,43 @@ export function renderMenu(s: MenuState) {
   const option = $<HTMLInputElement>('opt-physical');
   option.disabled = !map.loadPhysical || mode === 'list' || !!map.physicalAlways;
   option.checked = !!map.loadPhysical && !map.physicalAlways && wantsPhysical(s);
+  // Find them all on a whole country: how many names, in the physical switch's place.
+  const sizes = mode === 'list' && !!map.practiceSizes;
+  option.closest('label')!.hidden = sizes;
+  renderSizes(sizes, s.share, n);
   // The Netherlands: "Waters" or "Waters & areas" instead of mountains, rivers & lakes.
   const kind = physicalKind(map);
   $('physical-label').innerHTML = t(`physicalOption${kind.suffix}`);
   $('howto-physical').innerHTML = map.physicalAlways ? t('howtoStates') : kind.howto.map((k) => t(k)).join(' ');
   $('howto-physical').hidden = !option.checked && !(map.physicalAlways && mode !== 'discover');
   $('howto-practice').hidden = mode !== 'list';
-  if (mode === 'list') $('howto-practice').innerHTML = practiceText(map, 'howtoPractice', 'practiceExtra', n);
-  const id = scoreId(map, mode, s.physical);
+  if (mode === 'list') $('howto-practice').innerHTML = practiceText(map, 'howtoPractice', 'practiceExtra', n) + (sizes && n ? ' ' + t('howtoPracticeSizes') : '');
+  const id = scoreId(map, mode, s.physical, share);
   const best = mode === 'list' ? bestTime(id) : mode === 'free' ? bestScore(id) : 0;
   $('best').innerHTML =
     best <= 0 ? '' : mode === 'list'
-      ? t('bestPractice', { map: mapName(map), t: clock(best) })
+      ? share < 1
+        ? t('bestPracticeSize', { map: mapName(map), n: sizeOf(share, n), t: clock(best) })
+        : t('bestPractice', { map: mapName(map), t: clock(best) })
       : t(s.physical ? `bestPhysical${kind.suffix}` : 'best', { map: mapName(map), n: best });
+}
+
+/** The "25 · 50 · 75 · all 100" switch (n: the whole list's size; 0 while the map loads). */
+function renderSizes(shown: boolean, share: number, n: number) {
+  const box = $('list-size');
+  box.hidden = !shown;
+  if (!shown) return;
+  box.setAttribute('aria-label', t('sizeLabel'));
+  box.innerHTML = '';
+  for (const x of [...CONFIG.practiceShares, 1]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = x === 1 ? t('sizeAll', { n: n || '' }).trim() : String(n ? sizeOf(x, n) : Math.round(x * 100));
+    b.classList.toggle('active', x === share);
+    b.setAttribute('aria-pressed', String(x === share));
+    b.onclick = () => handlers.setShare(x);
+    box.append(b);
+  }
 }
 
 /**
