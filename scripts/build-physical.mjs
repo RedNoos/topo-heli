@@ -675,7 +675,9 @@ async function buildDerived(id, fromId) {
   const skips = PROVINCES.filter((p) => ownIds.includes(p.id)).map((p) => p.skipPhysical ?? []);
   // Serbian and German regions have no skip lists.
   const skip = skips.length ? skips[0].filter((name) => skips.every((list) => list.includes(name))) : [];
-  // Areas mostly inside the province (not the provinces themselves); points inside it.
+  // Areas mostly inside the province (not the provinces themselves, except the provinces of a
+  // landsdeel on its map); points inside it.
+  const landsdeel = NL_REGIONS.some((r) => r.id === id);
   const inHome = (pt) => home.some((poly) => insideRing(pt, poly[0]));
   // Lakes inside the land (Serbia) or next to it (Dutch waters lie outside the CBS land).
   const lakes = from.lakes.filter((l) => (near(l.rings) || l.rings.some((r) => r.some(inHome))) && !skip.includes(l.name));
@@ -689,7 +691,7 @@ async function buildDerived(id, fromId) {
     return grid.filter((p) => a.rings.some((r) => insideRing(p, r)));
   };
   const areas = (from.areas ?? []).filter((a) => {
-    if (a.type === 'province' || a.type === 'state' || a.type === 'us-state' || a.type === 'voivodeship') return false;
+    if ((a.type === 'province' && !landsdeel) || a.type === 'state' || a.type === 'us-state' || a.type === 'voivodeship') return false;
     const pts = interior(a);
     return pts.length > 0 && pts.filter(inHome).length >= 0.5 * pts.length;
   });
