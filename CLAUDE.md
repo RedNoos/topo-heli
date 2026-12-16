@@ -33,7 +33,8 @@ prefix `topo-heli-test:`, no statistics, noindex and a TEST label. Locally: `npm
 
 `.claude/skills/`: `deploy` (push + Pages run), `check-ui` (screenshots + playtest), `add-text`
 (texts in six languages), `rebuild-data` (data builds in the right order, with checks),
-`compare-main` (prove a refactor changes nothing: UI snapshots and rebuilt data against `main`).
+`compare-main` (prove a refactor changes nothing: UI snapshots and rebuilt data against `main`),
+`stats` (usage report from GoatCounter: `npm run stats`, key in `.cache/goatcounter-token`).
 
 ## Layout
 

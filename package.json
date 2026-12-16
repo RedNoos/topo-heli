@@ -14,6 +14,7 @@
     "shots": "node tools/shots.mjs",
     "playtest": "node tools/playtest.mjs",
     "snapshot": "node tools/snapshot.mjs",
+    "stats": "node tools/stats.mjs",
     "build:test": "tsc && vite build --mode test",
     "dev:test": "vite --mode test --host --port 5181 --strictPort"
   },
