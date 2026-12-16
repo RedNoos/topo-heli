@@ -41,6 +41,9 @@ create a key in GoatCounter (User → API) and save it there themselves.
   sending them (ideas in IDEAS.md, section Statistics).
 - **Not finished** = back to the menu or tab closed; nothing is sent for that yet.
 - Discover has no end screen, so only its starts are counted.
+- The user's home IP is filtered out in GoatCounter: their own testing at home is not in the data
+  (testing elsewhere, e.g. on mobile data, can be). Tablets at 800 px with an old Chrome (117, 114)
+  and no game are bots or link previews.
 - Export limits: one export per hour, and a failed request counts too. When rate-limited the script
   says so and uses the last file. Polling: `GET /api/v0/export/<id>` until `finished_at`.
 
