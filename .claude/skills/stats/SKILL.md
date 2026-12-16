@@ -34,7 +34,8 @@ create a key in GoatCounter (User → API) and save it there themselves.
 - **Sessions** are a hash of IP + browser and last at most a day. No returning visitors can be
   seen (no cookies, by design). A classroom of identical school devices behind one IP can merge
   into one "session": check the heavy sessions before drawing conclusions from a map's scores
-  (26 Nov 10:15 two classroom sessions played Europe 38 times, most of its 0-4 scores).
+  (26 Nov 10:15: two classroom sessions played Europe 38 times; one of them, NL-ZH, scored 0-4
+  13 times, which is almost all of Europe's low scores).
 - **Scores are ranges** (0-4, 5-9, 10-19, 20-29, 30-49, 50+) and times whole minutes, as sent: no
   exact high scores or best times. The script already handles exact numbers if the game starts
   sending them (ideas in IDEAS.md, section Statistics).
