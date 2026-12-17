@@ -103,7 +103,7 @@ export interface MapDefinition {
    */
   practiceList?: 'basislijst' | 'selection' | 'all' | 'states';
   /**
-   * Basislijst mode can ask fewer names (CONFIG.practiceShares: the best-known 25 %, 50 %, 75 %);
+   * Basislijst mode can ask fewer names (CONFIG.practiceShares: 25 %, 50 %, 75 %, picked at random);
    * the whole-country maps, whose list is long.
    */
   practiceSizes?: boolean;

@@ -35,31 +35,30 @@ export interface GameOptions {
   mode?: GameMode;
   /** Basislijst mode asks every target, not only the listed ones (maps without a list). */
   listAll?: boolean;
-  /** Basislijst mode: ask only this share of the names, the best-known ones (default 1 = all). */
+  /** Basislijst mode: ask only this share of the names, picked at random (default 1 = all). */
   listShare?: number;
 }
 
+/** The items in random order (Fisher–Yates). */
+function shuffled<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 /**
- * The best-known `share` of a Basislijst list, places and physical features in the same ratio as
- * in the whole list. Places come best-known first already; physical features go by level, the
- * kinds taking turns (each kind is stored best-known first: Rijn, Waal, Maas; Waddenzee, ...).
+ * A random `share` of a Basislijst list (rounded down), places and physical features in the same
+ * ratio as in the whole list: a shorter round, not an easier one.
  */
-export function bestKnown(targets: Target[], share: number): Target[] {
+export function randomPart(targets: Target[], share: number): Target[] {
   if (share >= 1) return targets;
   const n = Math.floor(share * targets.length);
   const cities = targets.filter((t) => t.kind === 'city');
   const nCities = Math.round((n * cities.length) / targets.length);
-  const turn = new Map<Target, number>();
-  const seen = new Map<string, number>();
-  for (const t of targets) {
-    if (t.kind === 'city') continue;
-    const key = `${t.kind}/${t.level ?? 0}`;
-    turn.set(t, seen.get(key) ?? 0);
-    seen.set(key, (seen.get(key) ?? 0) + 1);
-  }
-  // Stable sort: same level and turn keep the stored order of the kinds.
-  const physical = targets.filter((t) => t.kind !== 'city').sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || turn.get(a)! - turn.get(b)!);
-  return [...cities.slice(0, nCities), ...physical.slice(0, n - nCities)];
+  return [...shuffled(cities).slice(0, nCities), ...shuffled(targets.filter((t) => t.kind !== 'city')).slice(0, n - nCities)];
 }
 
 export interface Found {
@@ -84,7 +83,7 @@ export class Game {
    * enter the levels first); physical features follow and enter by level.
    */
   readonly targets: Target[];
-  /** Basislijst mode: the number of names in the whole list (targets may be the best-known share of it). */
+  /** Basislijst mode: the number of names in the whole list (targets may be a random share of it). */
   readonly listTotal: number;
   /** World bounds in km; the helicopter cannot leave these. */
   readonly bounds: Bounds;
@@ -154,7 +153,7 @@ export class Game {
     // (landsdelen: those best known in their own province).
     const shown = this.discover ? cities.filter((c, i) => (c.rank ?? i) < CONFIG.discover.places) : cities;
     const targets = [...shown, ...physical].filter((t) => !this.practice || options.listAll || t.listed);
-    this.targets = this.practice ? bestKnown(targets, options.listShare ?? 1) : targets;
+    this.targets = this.practice ? randomPart(targets, options.listShare ?? 1) : targets;
     this.listTotal = targets.length;
     for (const t of this.targets) {
       // The anchor is the deepest point: its depth is half the country's width.

@@ -21,7 +21,7 @@ export interface MenuState {
 /** The share of the list a Basislijst game asks on this map: the chosen one where the map offers sizes. */
 export const practiceShare = (s: Pick<MenuState, 'map' | 'mode' | 'share'>) => (s.mode === 'list' && s.map.practiceSizes ? s.share : 1);
 
-/** Number of names asked out of n for a share (rounded down, as Game's bestKnown). */
+/** Number of names asked out of n for a share (rounded down, as Game's randomPart). */
 const sizeOf = (share: number, n: number) => Math.floor(share * n);
 
 /**

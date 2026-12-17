@@ -66,7 +66,7 @@ export const CONFIG = {
   practiceSkipPenalty: 20,
   /**
    * Basislijst mode on maps with practiceSizes: the smaller choices, as shares of the list (the
-   * best-known names, rounded down; 1 = all is always offered too).
+   * names picked at random, rounded down; 1 = all is always offered too).
    */
   practiceShares: [0.25, 0.5, 0.75],
 
