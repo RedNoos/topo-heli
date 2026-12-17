@@ -241,7 +241,7 @@ function endGame() {
   if (!game) return;
   if (game.practice) sfx.levelUp();
   else sfx.over();
-  fillOver(game, scoreId());
+  fillOver(game, scoreId(), listShare());
   show('over');
 }
 
@@ -501,16 +501,20 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
-initMenu({
-  selectMap: (m) => void selectMap(m),
-  requestMap: () => feedback('map-request'),
-  setShare: (next) => {
-    if (next === listSize) return;
-    listSize = next;
-    savePracticeShare(listSize);
-    void optionChanged();
-  },
-});
+/** Find them all: how many names (a share of the list), one choice for all maps. */
+function setShare(next: number) {
+  if (next === listSize) return;
+  listSize = next;
+  savePracticeShare(listSize);
+  void optionChanged();
+}
+// End screen: straight on to the next size.
+$('btn-next-size').onclick = (e) => {
+  setShare(Number((e.currentTarget as HTMLElement).dataset.share));
+  start();
+};
+
+initMenu({ selectMap: (m) => void selectMap(m), requestMap: () => feedback('map-request'), setShare });
 document.documentElement.lang = htmlLang();
 translateStatic();
 initStats();

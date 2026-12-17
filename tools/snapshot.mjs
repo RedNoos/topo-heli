@@ -50,7 +50,7 @@ async function snapshot(browser, { map, mode, lang }) {
           localStorage.setItem(`${p}besttime:${id}`, '321');
         }
     }, map);
-    const sub = /^(nl|rs|de)-/.test(map);
+    const sub = /^(nl|rs|de|usa)-/.test(map);
     if (sub) await page.select('#region', map);
     else await page.click(`#map-select button[data-map="${map}"]`);
     await page.waitForFunction((id) => window.__map().id === id && window.__map().ready, { timeout: 20000 }, map);

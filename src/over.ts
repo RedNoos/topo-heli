@@ -1,3 +1,4 @@
+import { CONFIG } from './config';
 import { $, clock } from './dom';
 import type { Game } from './game';
 import { placeName, plural, t, type StringKey } from './i18n';
@@ -8,6 +9,19 @@ import { bestScore, bestTime, saveBestScore, saveBestTime } from './storage';
 let groups: { title: StringKey; names: string[]; cls: string; note?: StringKey }[] = [];
 /** The game shown on the end screen. */
 let shown: Game | undefined;
+/** Find them all with fewer names: the next size (share of the list), offered on the end screen. */
+let nextShare: number | undefined;
+
+/** The "Next step: try 50" button (its click handler is set by main). */
+function renderNext() {
+  const button = $('btn-next-size');
+  button.hidden = !shown || nextShare === undefined;
+  if (button.hidden) return;
+  const total = shown!.listTotal;
+  const size = nextShare === 1 ? t('sizeAll', { n: total }) : String(Math.floor(nextShare! * total));
+  button.textContent = t('nextSize', { size });
+  button.dataset.share = String(nextShare);
+}
 
 function renderGroups() {
   const box = $('over-groups');
@@ -36,6 +50,7 @@ function renderGroups() {
 export function translateOver() {
   if (shown) $('final-label').textContent = shown.practice ? t('timeLabel') : plural('placesFound', shown.found.length);
   renderGroups();
+  renderNext();
 }
 
 /** Basislijst mode: all names found. Shows the time and what is worth practising. */
@@ -75,9 +90,15 @@ function showTimeUp(game: Game, id: string) {
   ];
 }
 
-/** Fills the end screen for a finished game (score id: see storage.scoreId) and stores a new best. */
-export function fillOver(game: Game, id: string) {
+/**
+ * Fills the end screen for a finished game (score id: see storage.scoreId) and stores a new best.
+ * `share`: Find them all's share of the list (1 = all); below 1 the next size is offered.
+ */
+export function fillOver(game: Game, id: string, share = 1) {
   shown = game;
+  const shares = [...CONFIG.practiceShares, 1];
+  nextShare = game.practice && share < 1 ? shares[shares.indexOf(share) + 1] : undefined;
+  renderNext();
   if (game.practice) showPractice(game, id);
   else showTimeUp(game, id);
   renderGroups();

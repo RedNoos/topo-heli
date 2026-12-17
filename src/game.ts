@@ -84,6 +84,8 @@ export class Game {
    * enter the levels first); physical features follow and enter by level.
    */
   readonly targets: Target[];
+  /** Basislijst mode: the number of names in the whole list (targets may be the best-known share of it). */
+  readonly listTotal: number;
   /** World bounds in km; the helicopter cannot leave these. */
   readonly bounds: Bounds;
 
@@ -153,6 +155,7 @@ export class Game {
     const shown = this.discover ? cities.filter((c, i) => (c.rank ?? i) < CONFIG.discover.places) : cities;
     const targets = [...shown, ...physical].filter((t) => !this.practice || options.listAll || t.listed);
     this.targets = this.practice ? bestKnown(targets, options.listShare ?? 1) : targets;
+    this.listTotal = targets.length;
     for (const t of this.targets) {
       // The anchor is the deepest point: its depth is half the country's width.
       if (t.sub === 'country' && edgeDistance(t, t) < CONFIG.smallCountryShare * CONFIG.catchRadius * this.distScale) this.small.add(t);
