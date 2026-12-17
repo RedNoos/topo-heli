@@ -224,9 +224,9 @@ export function renderMenu(s: MenuState) {
 function renderSizes(shown: boolean, share: number, n: number) {
   const box = $('list-size');
   box.hidden = !shown;
+  box.innerHTML = '';
   if (!shown) return;
   box.setAttribute('aria-label', t('sizeLabel'));
-  box.innerHTML = '';
   for (const x of [...CONFIG.practiceShares, 1]) {
     const b = document.createElement('button');
     b.type = 'button';
