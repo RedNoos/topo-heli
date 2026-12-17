@@ -20,10 +20,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -33,7 +33,7 @@ jobs:
       - id: test-branch
         run: echo "exists=$(git ls-remote --heads origin test | grep -q . && echo yes || echo no)" >> "$GITHUB_OUTPUT"
       - if: steps.test-branch.outputs.exists == 'yes'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: test
           path: test-src
@@ -50,7 +50,7 @@ jobs:
         run: |
           rm -rf dist/test
           echo "::warning::Test branch build failed; deployed without /test/."
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -62,4 +62,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
